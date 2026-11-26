@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   amountToMinorUnits,
   fetchContactStatement,
+  fetchContacts,
+  fetchFiscalYears,
   fiscalYearDates,
   formatMinorUnits,
   parseAccountingSettings,
@@ -141,4 +143,114 @@ describe('accounting data helpers', () => {
       'حقل الرصيد الافتتاحي غير صالح.'
     )
   })
+
+  it('parses valid contacts and passes filters to list_contacts', async () => {
+    authApiRequest.mockResolvedValueOnce({
+      status: 'success',
+      data: [
+        {
+          id: 'c-1',
+          type: 'customer',
+          name: 'شركة النور',
+          phone: '777000111',
+          email: null,
+          tax_number: null,
+          address: 'صنعاء',
+          opening_balance_minor_units: 5000,
+          opening_balance_type: 'debit',
+          is_active: true,
+          live_balance_minor_units: 12000,
+          total_debit_minor_units: 15000,
+          total_credit_minor_units: 3000,
+        },
+      ],
+    })
+
+    const rows = await fetchContacts('customer', 'النور', true)
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({
+      id: 'c-1',
+      type: 'customer',
+      name: 'شركة النور',
+      live_balance_minor_units: 12000,
+    })
+    expect(authApiRequest).toHaveBeenCalledWith('list_contacts', {
+      type: 'customer',
+      search: 'النور',
+      include_inactive: true,
+    })
+  })
+
+  it('rejects contacts with invalid type or opening balance type', async () => {
+    authApiRequest.mockResolvedValueOnce({
+      status: 'success',
+      data: [
+        {
+          id: 'c-bad',
+          type: 'partner',
+          name: 'مختبر',
+          opening_balance_minor_units: 0,
+          opening_balance_type: 'debit',
+          live_balance_minor_units: 0,
+          total_debit_minor_units: 0,
+          total_credit_minor_units: 0,
+        },
+      ],
+    })
+
+    await expect(fetchContacts()).rejects.toThrow('نوع جهة الاتصال غير صالح.')
+  })
+
+  it('validates and returns fiscal years from list_fiscal_years', async () => {
+    authApiRequest.mockResolvedValueOnce({
+      status: 'success',
+      fiscal_years: [
+        {
+          id: 'fy-2026',
+          name: 'السنة المالية 2026',
+          start_date: '2026-01-01',
+          end_date: '2026-12-31',
+          total_periods: 12,
+          open_periods: 12,
+          closed_periods: 0,
+          status: 'open',
+          created_at: 1704067200000,
+        },
+      ],
+    })
+
+    const fiscalYears = await fetchFiscalYears()
+    expect(fiscalYears).toEqual([
+      expect.objectContaining({
+        id: 'fy-2026',
+        status: 'open',
+        open_periods: 12,
+      }),
+    ])
+    expect(authApiRequest).toHaveBeenCalledWith('list_fiscal_years', {})
+  })
+
+  it('rejects fiscal years with unexpected status values', async () => {
+    authApiRequest.mockResolvedValueOnce({
+      status: 'success',
+      fiscal_years: [
+        {
+          id: 'fy-bad',
+          name: '2025',
+          start_date: '2025-01-01',
+          end_date: '2025-12-31',
+          total_periods: 12,
+          open_periods: 0,
+          closed_periods: 12,
+          status: 'archived',
+          created_at: 1704067200000,
+        },
+      ],
+    })
+
+    await expect(fetchFiscalYears()).rejects.toThrow(
+      'حالة السنة المالية غير صالحة.'
+    )
+  })
 })
+

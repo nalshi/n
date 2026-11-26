@@ -1,11 +1,9 @@
 import { type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Calculator, CheckCircle2, CircleAlert, Scale } from 'lucide-react'
+import { Calculator } from 'lucide-react'
 import { useMerchantIdentity } from '@/hooks/useMerchantRealtime'
-import { Badge } from '@/components/ui/badge'
 import { Main } from '@/components/layout/main'
 import {
-  MerchantPageHeading,
   MerchantWorkspaceHeader,
 } from '@/components/layout/merchant-workspace'
 import {
@@ -49,83 +47,74 @@ export function AccountingLayout({
   return (
     <>
       <MerchantWorkspaceHeader />
-      <Main className='space-y-6 p-4 md:p-6'>
-        {/* رأس الصفحة الرئيسي */}
-        <div className='flex flex-col items-start justify-between gap-4 border-b pb-4 md:flex-row md:items-center'>
-          <div>
-            <div className='flex items-center gap-3'>
-              <div className='rounded-lg bg-primary/10 p-2 text-primary'>
-                <Calculator className='size-6' />
-              </div>
-              <div>
-                <MerchantPageHeading
-                  title='النظام المحاسبي والمالي المتكامل'
-                  description='إدارة الحسابات، المبيعات والمشتريات، الذمم، الصناديق، المخزون، والتقارير المالية بنظام القيد المزدوج'
-                />
-              </div>
+      <Main className='space-y-5 p-3 sm:p-5 lg:p-6'>
+        <header className='accounting-page-header'>
+          <div className='flex min-w-0 items-start gap-3'>
+            <div className='hidden rounded-xl border border-primary/15 bg-primary/10 p-2.5 text-primary sm:block'>
+              <Calculator className='size-5' />
+            </div>
+            <div className='min-w-0'>
+              <p className='mb-1 text-xs font-semibold text-primary'>المحاسبة والمالية</p>
+              <h1 className='text-xl font-bold tracking-tight sm:text-2xl'>
+                النظام المحاسبي والمالي المتكامل
+              </h1>
+              <p className='mt-1 max-w-3xl text-sm leading-6 text-muted-foreground'>
+                إدارة الحسابات والمبيعات والمشتريات والذمم والصناديق والمخزون والتقارير
+              </p>
             </div>
           </div>
 
-          {/* شارات الحالة والعملة */}
-          <div className='flex flex-wrap items-center gap-2'>
-            <Badge variant='outline' className='gap-1 px-3 py-1 text-sm'>
-              <span className='text-muted-foreground'>العملة الوظيفية:</span>
-              <span className='font-bold text-foreground'>
-                {currency || 'غير محددة'}
-              </span>
-            </Badge>
-
-            {settingsQuery.isPending ? (
-              <Badge variant='outline' className='gap-1 px-3 py-1 text-sm'>
-                جاري تحميل إعدادات المحاسبة
-              </Badge>
-            ) : settingsQuery.isError ? (
-              <Badge variant='destructive' className='gap-1 px-3 py-1 text-sm'>
-                تعذر تحميل إعدادات المحاسبة
-              </Badge>
-            ) : isPolicyConfirmed ? (
-              <Badge
-                variant='default'
-                className='gap-1 bg-emerald-600 px-3 py-1 text-sm'
-              >
-                <CheckCircle2 className='size-3.5' />
-                <span>النظام المحاسبي معتمد</span>
-              </Badge>
-            ) : (
-              <Badge variant='destructive' className='gap-1 px-3 py-1 text-sm'>
-                <CircleAlert className='size-3.5' />
-                <span>يتطلب اعتماد السياسة</span>
-              </Badge>
-            )}
-
-            {trialBalanceQuery.isPending ? (
-              <Badge variant='outline' className='gap-1 px-3 py-1 text-sm'>
-                جاري التحقق من ميزان المراجعة
-              </Badge>
-            ) : trialBalanceQuery.isError ? (
-              <Badge variant='destructive' className='gap-1 px-3 py-1 text-sm'>
-                تعذر التحقق من ميزان المراجعة
-              </Badge>
-            ) : isBalanced ? (
-              <Badge
-                variant='secondary'
-                className='gap-1 border border-emerald-500/30 px-3 py-1 text-sm text-emerald-700 dark:text-emerald-400'
-              >
-                <Scale className='size-3.5' />
-                <span>القيود متوازنة</span>
-              </Badge>
-            ) : (
-              <Badge variant='destructive' className='gap-1 px-3 py-1 text-sm'>
-                <CircleAlert className='size-3.5' />
-                <span>تحذير: عدم توازن في ميزان المراجعة</span>
-              </Badge>
-            )}
+          <div className='accounting-status-grid'>
+            <div className='accounting-status-item'>
+              <span>العملة الوظيفية</span>
+              <strong>{currency || 'غير محددة'}</strong>
+            </div>
+            <div className='accounting-status-item'>
+              <span>السياسة المحاسبية</span>
+              {settingsQuery.isPending ? (
+                <strong className='text-muted-foreground'>جاري التحميل</strong>
+              ) : settingsQuery.isError ? (
+                <strong className='text-destructive'>تعذر التحميل</strong>
+              ) : (
+                <strong className={isPolicyConfirmed ? 'text-emerald-600' : 'text-amber-600'}>
+                  {isPolicyConfirmed ? 'معتمدة' : 'تتطلب الاعتماد'}
+                </strong>
+              )}
+            </div>
+            <div className='accounting-status-item'>
+              <span>ميزان المراجعة</span>
+              {trialBalanceQuery.isPending ? (
+                <strong className='text-muted-foreground'>جاري التحقق</strong>
+              ) : trialBalanceQuery.isError ? (
+                <strong className='text-destructive'>تعذر التحقق</strong>
+              ) : (
+                <strong className={isBalanced ? 'text-emerald-600' : 'text-destructive'}>
+                  {isBalanced ? 'متوازن' : 'غير متوازن'}
+                </strong>
+              )}
+            </div>
           </div>
-        </div>
+        </header>
 
-        {/* شريط التبويبات العلوي المتجاوب */}
-        <div className='scrollbar-none overflow-x-auto pb-1'>
-          <nav className='flex min-w-max items-center gap-1.5 border-b border-border/60 pb-2'>
+        <div className='accounting-navigation'>
+          <label className='sr-only' htmlFor='accounting-section'>
+            قسم المحاسبة
+          </label>
+          <select
+            id='accounting-section'
+            className='accounting-mobile-select'
+            value={activeTab ?? 'dashboard'}
+            onChange={(event) =>
+              onTabChange?.(event.target.value as AccountingTabId)
+            }
+          >
+            {ACCOUNTING_NAV_TABS.map((tab) => (
+              <option key={tab.id} value={tab.id}>
+                {tab.label}
+              </option>
+            ))}
+          </select>
+          <nav className='accounting-desktop-nav' aria-label='أقسام المحاسبة'>
             {ACCOUNTING_NAV_TABS.map((tab) => {
               const Icon = tab.icon
               const isActive =
@@ -140,10 +129,10 @@ export function AccountingLayout({
                       onTabChange(tab.id)
                     }
                   }}
-                  className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                  className={`accounting-nav-button ${
                     isActive
-                      ? 'bg-primary text-primary-foreground shadow-sm'
-                      : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                      ? 'accounting-nav-active'
+                      : ''
                   }`}
                   aria-current={isActive ? 'page' : undefined}
                 >
@@ -155,8 +144,9 @@ export function AccountingLayout({
           </nav>
         </div>
 
-        {/* محتوى الصفحة الحالي */}
-        <div className='space-y-6'>{children}</div>
+        <div className='accounting-workspace' data-accounting-workspace>
+          {children}
+        </div>
       </Main>
     </>
   )

@@ -38,6 +38,7 @@ import {
   accountingQueryKeys,
   amountToMinorUnits,
   createJournalEntry,
+  deleteJournalEntry,
   fetchAccountingSettings,
   fetchAccounts,
   fetchJournalEntries,
@@ -74,8 +75,8 @@ export function JournalEntriesView() {
     new Date().toISOString().slice(0, 10)
   )
   const [description, setDescription] = useState('')
-  const [periodId] = useState('')
-  const [postImmediately] = useState(true)
+  const [periodId, setPeriodId] = useState('')
+  const [postImmediately, setPostImmediately] = useState(true)
   const [lines, setLines] = useState<LineFormItem[]>([
     { account_id: '', description: '', debit: '', credit: '' },
     { account_id: '', description: '', debit: '', credit: '' },
@@ -116,8 +117,11 @@ export function JournalEntriesView() {
   })
 
   const journals = journalsQuery.data || []
-  const accounts =
-    accountsQuery.data?.filter((a) => a.is_postable && a.is_active) || []
+  const allAccounts = accountsQuery.data || []
+  const accounts = allAccounts.filter((a) => a.is_postable && a.is_active)
+  const accountsMap = new Map(
+    allAccounts.map((a) => [a.id, `${a.account_code} - ${a.name}`])
+  )
   const periods = periodsQuery.data?.filter((p) => p.status === 'open') || []
   const currency = settingsQuery.data?.functional_currency
   const formatAmount = (amount: number) =>
@@ -203,6 +207,20 @@ export function JournalEntriesView() {
     },
   })
 
+  const deleteMutation = useMutation({
+    mutationFn: deleteJournalEntry,
+    onSuccess: () => {
+      toast.success('تم حذف مسودة القيد بنجاح')
+      queryClient.invalidateQueries({
+        queryKey: accountingQueryKeys(merchantId || ''),
+      })
+      setSelectedJournalId(null)
+    },
+    onError: (error) => {
+      toast.error(error instanceof Error ? error.message : 'فشل حذف القيد.')
+    },
+  })
+
   const handleAddLine = () => {
     setLines([
       ...lines,
@@ -276,11 +294,16 @@ export function JournalEntriesView() {
       })
     }
 
+    const matchingPeriod =
+      periods.find((p) => entryDate >= p.start_date && entryDate <= p.end_date)
+        ?.id || periods[0]?.id
+
     createMutation.mutate({
-      period_id: periodId || periods[0]?.id || '',
+      period_id: periodId || matchingPeriod || '',
       entry_date: entryDate,
       description: description.trim(),
       currency,
+      post_immediately: postImmediately,
       idempotency_key: `manual:${Date.now()}:${Math.random().toString(36).slice(2, 7)}`,
       lines: payloadLines,
     })
@@ -476,15 +499,29 @@ export function JournalEntriesView() {
                         </Badge>
                       </td>
                       <td className='px-4 py-3 text-center'>
-                        <Button
-                          variant='ghost'
-                          size='sm'
-                          onClick={() => setSelectedJournalId(j.id)}
-                          className='gap-1.5'
-                        >
-                          <Eye className='size-4' />
-                          <span>عرض السطور</span>
-                        </Button>
+                        <div className='flex items-center justify-center gap-1'>
+                          <Button
+                            variant='ghost'
+                            size='sm'
+                            onClick={() => setSelectedJournalId(j.id)}
+                            className='gap-1.5'
+                          >
+                            <Eye className='size-4' />
+                            <span>عرض السطور</span>
+                          </Button>
+                          {j.status === 'draft' && (
+                            <Button
+                              variant='ghost'
+                              size='icon'
+                              title='حذف المسودة'
+                              disabled={deleteMutation.isPending}
+                              onClick={() => deleteMutation.mutate(j.id)}
+                              className='size-8 text-muted-foreground hover:text-destructive'
+                            >
+                              <Trash2 className='size-4' />
+                            </Button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -509,7 +546,7 @@ export function JournalEntriesView() {
           </DialogHeader>
 
           <form onSubmit={handleCreateSubmit} className='space-y-4'>
-            <div className='grid grid-cols-1 gap-3 sm:grid-cols-3'>
+            <div className='grid grid-cols-1 gap-3 sm:grid-cols-4'>
               <div className='space-y-1.5'>
                 <Label>تاريخ القيد</Label>
                 <Input
@@ -518,6 +555,33 @@ export function JournalEntriesView() {
                   onChange={(e) => setEntryDate(e.target.value)}
                   required
                 />
+              </div>
+
+              <div className='space-y-1.5'>
+                <Label>الفترة المحاسبية</Label>
+                <Select
+                  value={
+                    periodId ||
+                    periods.find(
+                      (p) =>
+                        entryDate >= p.start_date && entryDate <= p.end_date
+                    )?.id ||
+                    periods[0]?.id ||
+                    ''
+                  }
+                  onValueChange={setPeriodId}
+                >
+                  <SelectTrigger className='text-xs'>
+                    <SelectValue placeholder='تلقائي حسب التاريخ' />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {periods.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>
+                        {p.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className='space-y-1.5 sm:col-span-2'>
@@ -668,6 +732,19 @@ export function JournalEntriesView() {
               </div>
             </div>
 
+            <div className='flex items-center gap-2 pt-1'>
+              <input
+                type='checkbox'
+                id='je-post-now'
+                checked={postImmediately}
+                onChange={(e) => setPostImmediately(e.target.checked)}
+                className='size-4 rounded accent-primary'
+              />
+              <Label htmlFor='je-post-now' className='cursor-pointer text-xs'>
+                ترحيل القيد فوراً إلى دفتر الأستاذ (أو اتركه غير محدد للحفظ كمسودة)
+              </Label>
+            </div>
+
             <DialogFooter className='gap-2 pt-2 sm:gap-0'>
               <Button
                 type='button'
@@ -687,7 +764,9 @@ export function JournalEntriesView() {
               >
                 {createMutation.isPending
                   ? 'جاري الحفظ...'
-                  : 'حفظ القيد المحاسبي'}
+                  : postImmediately
+                    ? 'حفظ وترحيل القيد'
+                    : 'حفظ كمسودة'}
               </Button>
             </DialogFooter>
           </form>
@@ -792,8 +871,8 @@ export function JournalEntriesView() {
                         <td className='px-3 py-2 font-mono text-xs text-muted-foreground'>
                           {idx + 1}
                         </td>
-                        <td className='px-3 py-2 font-mono text-xs font-medium'>
-                          {line.account_id}
+                        <td className='px-3 py-2 text-xs font-medium'>
+                          {accountsMap.get(line.account_id) || line.account_id}
                         </td>
                         <td className='px-3 py-2 text-xs text-muted-foreground'>
                           {line.description || '-'}
@@ -816,16 +895,29 @@ export function JournalEntriesView() {
 
               <DialogFooter className='gap-2 pt-2 sm:gap-0'>
                 {journalDetailsQuery.data.status === 'draft' && (
-                  <Button
-                    onClick={() =>
-                      postMutation.mutate(journalDetailsQuery.data!.id)
-                    }
-                    disabled={postMutation.isPending}
-                    className='gap-1.5 bg-emerald-600 hover:bg-emerald-700'
-                  >
-                    <Check className='size-4' />
-                    <span>ترحيل القيد الآن</span>
-                  </Button>
+                  <>
+                    <Button
+                      variant='destructive'
+                      onClick={() =>
+                        deleteMutation.mutate(journalDetailsQuery.data!.id)
+                      }
+                      disabled={deleteMutation.isPending}
+                      className='gap-1.5'
+                    >
+                      <Trash2 className='size-4' />
+                      <span>حذف المسودة</span>
+                    </Button>
+                    <Button
+                      onClick={() =>
+                        postMutation.mutate(journalDetailsQuery.data!.id)
+                      }
+                      disabled={postMutation.isPending}
+                      className='gap-1.5 bg-emerald-600 hover:bg-emerald-700'
+                    >
+                      <Check className='size-4' />
+                      <span>ترحيل القيد الآن</span>
+                    </Button>
+                  </>
                 )}
 
                 {journalDetailsQuery.data.status === 'posted' && (
@@ -882,10 +974,17 @@ export function JournalEntriesView() {
               disabled={!reverseReason.trim() || reverseMutation.isPending}
               onClick={() => {
                 if (journalDetailsQuery.data) {
+                  const today = new Date().toISOString().slice(0, 10)
+                  const openPeriod =
+                    periods.find(
+                      (p) => today >= p.start_date && today <= p.end_date
+                    )?.id ||
+                    periods[0]?.id ||
+                    journalDetailsQuery.data.period_id
                   reverseMutation.mutate({
                     journal_id: journalDetailsQuery.data.id,
-                    period_id: journalDetailsQuery.data.period_id,
-                    entry_date: new Date().toISOString().slice(0, 10),
+                    period_id: openPeriod,
+                    entry_date: today,
                     reason: reverseReason.trim(),
                   })
                 }

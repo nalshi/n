@@ -10,6 +10,7 @@ import {
   Landmark,
   LoaderCircle,
   Plus,
+  RotateCcw,
   Search,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -52,6 +53,8 @@ import {
   fetchPayments,
   formatMinorUnits,
   recordTransfer,
+  reversePayment,
+  type PaymentItem,
 } from './accounting-data'
 
 export function BanksView() {
@@ -66,6 +69,11 @@ export function BanksView() {
   const [paymentType, setPaymentType] = useState<'receipt' | 'voucher'>(
     'voucher'
   )
+  const [selectedPayment, setSelectedPayment] = useState<PaymentItem | null>(
+    null
+  )
+  const [isReverseOpen, setIsReverseOpen] = useState(false)
+  const [reverseReason, setReverseReason] = useState('')
 
   // Form states - Add Bank
   const [bankName, setBankName] = useState('')
@@ -89,7 +97,7 @@ export function BanksView() {
   const [payAmount, setPayAmount] = useState('')
   const [payDesc, setPayDesc] = useState('')
   const [payBeneficiary, setPayBeneficiary] = useState('')
-  const [payBankAccountId, setPayBankAccountId] = useState('')
+  const [payBankAccountId, setPayBankAccountId] = useState('default')
 
   const settingsQuery = useQuery({
     queryKey: [...accountingQueryKeys(merchantId || ''), 'settings'],
@@ -191,9 +199,26 @@ export function BanksView() {
       setPayAmount('')
       setPayDesc('')
       setPayBeneficiary('')
+      setPayBankAccountId('default')
     },
     onError: (err) => {
       toast.error(err.message || 'فشل حفظ الحركة.')
+    },
+  })
+
+  const reversePaymentMutation = useMutation({
+    mutationFn: reversePayment,
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: accountingQueryKeys(merchantId || ''),
+      })
+      toast.success('تم عكس الحركة البنكية وترحيل القيد العكسي بنجاح.')
+      setIsReverseOpen(false)
+      setSelectedPayment(null)
+      setReverseReason('')
+    },
+    onError: (err) => {
+      toast.error(err.message || 'فشل عكس الحركة البنكية.')
     },
   })
 
@@ -225,18 +250,18 @@ export function BanksView() {
       toast.error('حدد العملة الوظيفية في إعدادات المحاسبة قبل تسجيل التحويل.')
       return
     }
-    const minorUnits = amountToMinorUnits(transferAmount, currency)
-    if (minorUnits <= 0) {
-      toast.error('يرجى إدخال مبلغ تحويل صالح أكبر من الصفر.')
-      return
+    try {
+      const minorUnits = amountToMinorUnits(transferAmount, currency)
+      recordTransferMutation.mutate({
+        source_account_id: sourceAccountId,
+        destination_account_id: destAccountId,
+        amount_minor_units: minorUnits,
+        transfer_date: transferDate,
+        description: transferDesc.trim() || 'تحويل بنكي',
+      })
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'مبلغ التحويل غير صالح.')
     }
-    recordTransferMutation.mutate({
-      source_account_id: sourceAccountId,
-      destination_account_id: destAccountId,
-      amount_minor_units: minorUnits,
-      transfer_date: transferDate,
-      description: transferDesc.trim() || 'تحويل بنكي',
-    })
   }
 
   function handleBankPayment(e: FormEvent) {
@@ -245,26 +270,29 @@ export function BanksView() {
       toast.error('حدد العملة الوظيفية في إعدادات المحاسبة قبل تسجيل الحركة.')
       return
     }
-    const minorUnits = amountToMinorUnits(payAmount, currency)
-    if (minorUnits <= 0) {
-      toast.error('يرجى إدخال مبلغ صالح أكبر من الصفر.')
-      return
-    }
     if (!payNumber.trim()) {
       toast.error('يرجى إدخال رقم الإشعار البنكي.')
       return
     }
-    createPaymentMutation.mutate({
-      payment_number: payNumber.trim(),
-      payment_type: paymentType,
-      payment_date: payDate,
-      amount_minor_units: minorUnits,
-      description:
-        payDesc.trim() ||
-        (paymentType === 'receipt' ? 'إيداع بنكي' : 'سحب / تحويل بنكي صادر'),
-      beneficiary_name: payBeneficiary.trim() || undefined,
-      cash_account_id: payBankAccountId || undefined,
-    })
+    try {
+      const minorUnits = amountToMinorUnits(payAmount, currency)
+      createPaymentMutation.mutate({
+        payment_number: payNumber.trim(),
+        payment_type: paymentType,
+        payment_date: payDate,
+        amount_minor_units: minorUnits,
+        description:
+          payDesc.trim() ||
+          (paymentType === 'receipt' ? 'إيداع بنكي' : 'سحب / تحويل بنكي صادر'),
+        beneficiary_name: payBeneficiary.trim() || undefined,
+        cash_account_id:
+          payBankAccountId && payBankAccountId !== 'default'
+            ? payBankAccountId
+            : undefined,
+      })
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'المبلغ غير صالح.')
+    }
   }
 
   return (
@@ -451,6 +479,12 @@ export function BanksView() {
                   </div>
                   <div className='space-y-1 border-t pt-2 text-xs text-muted-foreground'>
                     <div className='flex items-center justify-between'>
+                      <span>الرصيد الحالي:</span>
+                      <span className='font-mono font-bold text-foreground'>
+                        {formatAmount(b.current_balance_minor_units)}
+                      </span>
+                    </div>
+                    <div className='flex items-center justify-between'>
                       <span>رقم الحساب / IBAN:</span>
                       <span className='font-mono font-medium text-foreground'>
                         {b.account_number || '—'}
@@ -520,6 +554,7 @@ export function BanksView() {
                     <th className='p-3'>البيان</th>
                     <th className='p-3'>المبلغ</th>
                     <th className='p-3'>حالة القيد</th>
+                    <th className='p-3 text-center'>الإجراءات</th>
                   </tr>
                 </thead>
                 <tbody className='divide-y'>
@@ -543,12 +578,16 @@ export function BanksView() {
                             className={
                               p.payment_type === 'receipt'
                                 ? 'border-emerald-500/30 text-xs text-emerald-600'
-                                : 'border-rose-500/30 text-xs text-rose-600'
+                                : p.payment_type === 'transfer'
+                                  ? 'border-blue-500/30 text-xs text-blue-600'
+                                  : 'border-rose-500/30 text-xs text-rose-600'
                             }
                           >
                             {p.payment_type === 'receipt'
                               ? 'إيداع بنكي'
-                              : 'حوالة / سحب'}
+                              : p.payment_type === 'transfer'
+                                ? 'تحويل'
+                                : 'حوالة / سحب'}
                           </Badge>
                         </td>
                         <td className='p-3 text-xs'>{p.payment_date}</td>
@@ -561,23 +600,51 @@ export function BanksView() {
                         <td className='p-3 text-xs font-bold tabular-nums'>
                           <span
                             className={
-                              p.payment_type === 'receipt'
-                                ? 'text-emerald-600'
-                                : 'text-rose-600'
+                              p.status === 'reversed'
+                                ? 'text-muted-foreground line-through'
+                                : p.payment_type === 'receipt'
+                                  ? 'text-emerald-600'
+                                  : p.payment_type === 'transfer'
+                                    ? 'text-blue-600'
+                                    : 'text-rose-600'
                             }
                           >
-                            {p.payment_type === 'receipt' ? '+' : '-'}
+                            {p.payment_type === 'receipt'
+                              ? '+'
+                              : p.payment_type === 'transfer'
+                                ? ''
+                                : '-'}
                             {formatAmount(p.amount_minor_units)}
                           </span>
                         </td>
                         <td className='p-3 font-mono text-xs'>
-                          {p.journal_id ? (
+                          {p.status === 'reversed' ? (
+                            <Badge variant='destructive' className='text-[10px]'>
+                              معكوس
+                            </Badge>
+                          ) : p.journal_id ? (
                             <span className='inline-flex items-center gap-1 text-emerald-600'>
                               <CheckCircle2 className='size-3.5' />
                               <span>مرحل #{p.journal_id.slice(0, 8)}</span>
                             </span>
                           ) : (
                             'غير مرتبط'
+                          )}
+                        </td>
+                        <td className='p-3 text-center'>
+                          {p.status === 'posted' && (
+                            <Button
+                              variant='ghost'
+                              size='sm'
+                              className='h-7 gap-1 text-xs text-destructive hover:bg-destructive/10'
+                              onClick={() => {
+                                setSelectedPayment(p)
+                                setIsReverseOpen(true)
+                              }}
+                            >
+                              <RotateCcw className='size-3' />
+                              <span>عكس</span>
+                            </Button>
                           )}
                         </td>
                       </tr>
@@ -690,9 +757,8 @@ export function BanksView() {
                 <Input
                   id='bp-amt'
                   type='number'
-                  step='0.01'
-                  min='0.01'
-                  placeholder='0.00'
+                  step='any'
+                  placeholder='0'
                   value={payAmount}
                   onChange={(e) => setPayAmount(e.target.value)}
                   required
@@ -719,7 +785,7 @@ export function BanksView() {
                   <SelectValue placeholder='اختر الحساب البنكي' />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value=''>
+                  <SelectItem value='default'>
                     حساب البنوك العام الافتراضي (1120)
                   </SelectItem>
                   {accounts
@@ -834,9 +900,8 @@ export function BanksView() {
                 <Input
                   id='tr-amt2'
                   type='number'
-                  step='0.01'
-                  min='0.01'
-                  placeholder='0.00'
+                  step='any'
+                  placeholder='0'
                   value={transferAmount}
                   onChange={(e) => setTransferAmount(e.target.value)}
                   required
@@ -883,6 +948,49 @@ export function BanksView() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* مودال عكس حركة بنكية */}
+      <Dialog open={isReverseOpen} onOpenChange={setIsReverseOpen}>
+        <DialogContent className='sm:max-w-md'>
+          <DialogHeader>
+            <DialogTitle>عكس الحركة البنكية</DialogTitle>
+            <DialogDescription>
+              سيتم إنشاء قيد عكسي يلغي أثر العملية رقم{' '}
+              {selectedPayment?.payment_number} ويعيد ضبط الرصيد البنكي.
+            </DialogDescription>
+          </DialogHeader>
+          <div className='space-y-3 py-2'>
+            <Label>سبب عكس الحركة</Label>
+            <Input
+              placeholder='مثال: خطأ في المبلغ / رفض الشيك'
+              value={reverseReason}
+              onChange={(e) => setReverseReason(e.target.value)}
+              required
+            />
+          </div>
+          <DialogFooter className='gap-2 sm:gap-0'>
+            <Button variant='outline' onClick={() => setIsReverseOpen(false)}>
+              تراجع
+            </Button>
+            <Button
+              variant='destructive'
+              disabled={!reverseReason.trim() || reversePaymentMutation.isPending}
+              onClick={() => {
+                if (selectedPayment) {
+                  reversePaymentMutation.mutate({
+                    payment_id: selectedPayment.id,
+                    reason: reverseReason.trim(),
+                  })
+                }
+              }}
+            >
+              {reversePaymentMutation.isPending
+                ? 'جاري العكس...'
+                : 'تأكيد عكس الحركة'}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

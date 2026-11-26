@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  AlertTriangle,
+  ArrowDownUp,
   Boxes,
   Coins,
   Layers,
@@ -42,27 +44,47 @@ import { AccountingQueryError } from './AccountingQueryError'
 import {
   accountingQueryKeys,
   amountToMinorUnits,
+  fetchAccountingSettings,
+  fetchInventoryMovements,
   fetchInventoryValuation,
   formatMinorUnits,
   recordInventoryAdjustment,
 } from './accounting-data'
 
+const movementTypeLabels: Record<string, string> = {
+  in: 'وارد مخزني',
+  out: 'منصرف مخزني',
+  adjustment: 'تسوية جردية',
+  return_in: 'مرتجع وارد',
+  return_out: 'مرتجع صادر',
+}
+
 export function InventoryView() {
   const merchantId = useMerchantIdentity()
   const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
+  const [activeSubTab, setActiveSubTab] = useState<'valuation' | 'movements'>(
+    'valuation'
+  )
 
   // Modals
   const [isAdjOpen, setIsAdjOpen] = useState(false)
 
   // Form states - Inventory Adjustment
   const [adjType, setAdjType] = useState<'increase' | 'decrease'>('decrease')
+  const [adjProductId, setAdjProductId] = useState('general')
   const [adjAmount, setAdjAmount] = useState('')
   const [adjReason, setAdjReason] = useState('')
   const [adjDate, setAdjDate] = useState(() =>
     new Date().toISOString().slice(0, 10)
   )
   const [adjNumber, setAdjNumber] = useState('')
+
+  const settingsQuery = useQuery({
+    queryKey: [...accountingQueryKeys(merchantId || ''), 'settings'],
+    queryFn: fetchAccountingSettings,
+    enabled: Boolean(merchantId),
+  })
 
   // Queries
   const {
@@ -77,6 +99,16 @@ export function InventoryView() {
     enabled: Boolean(merchantId),
   })
 
+  const movementsQuery = useQuery({
+    queryKey: [...accountingQueryKeys(merchantId || ''), 'inventory-movements'],
+    queryFn: () => fetchInventoryMovements(),
+    enabled: Boolean(merchantId),
+  })
+
+  const currency = settingsQuery.data?.functional_currency
+  const formatAmount = (val: number) =>
+    currency ? formatMinorUnits(val, currency) : '—'
+
   // Mutations
   const adjMutation = useMutation({
     mutationFn: recordInventoryAdjustment,
@@ -89,6 +121,7 @@ export function InventoryView() {
       setAdjAmount('')
       setAdjReason('')
       setAdjNumber('')
+      setAdjProductId('general')
     },
     onError: (err) => {
       toast.error(err.message || 'فشل تسجيل التسوية المخزنية.')
@@ -97,29 +130,49 @@ export function InventoryView() {
 
   function handleAdjustment(e: FormEvent) {
     e.preventDefault()
-    const minorUnits = amountToMinorUnits(adjAmount)
-    if (minorUnits <= 0) {
-      toast.error('يرجى إدخال مبلغ صالح أكبر من الصفر.')
+    if (!currency) {
+      toast.error('حدد العملة الوظيفية في إعدادات المحاسبة قبل تسجيل التسوية.')
       return
     }
     if (!adjReason.trim()) {
       toast.error('يرجى توضيح سبب التسوية الجردية.')
       return
     }
-    adjMutation.mutate({
-      adjustment_number:
-        adjNumber.trim() || `ADJ-${Date.now().toString().slice(-6)}`,
-      adjustment_type: adjType,
-      amount_minor_units: minorUnits,
-      reason: adjReason.trim(),
-      adjustment_date: adjDate,
-    })
+    try {
+      const minorUnits = amountToMinorUnits(adjAmount, currency)
+      const selectedItem =
+        adjProductId !== 'general'
+          ? items.find((i) => i.product_id === adjProductId)
+          : undefined
+      adjMutation.mutate({
+        adjustment_number:
+          adjNumber.trim() || `ADJ-${Date.now().toString().slice(-6)}`,
+        adjustment_type: adjType,
+        amount_minor_units: minorUnits,
+        reason: adjReason.trim(),
+        adjustment_date: adjDate,
+        product_id: selectedItem?.product_id,
+        product_name: selectedItem?.name,
+      })
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'مبلغ التسوية غير صالح.')
+    }
   }
 
   const items = valuation?.items || []
+  const movements = movementsQuery.data || []
   const filteredItems = items.filter((item) => {
     if (!search.trim()) return true
     return item.name.toLowerCase().includes(search.toLowerCase())
+  })
+  const filteredMovements = movements.filter((m) => {
+    if (!search.trim()) return true
+    const term = search.toLowerCase()
+    return (
+      m.movement_number.toLowerCase().includes(term) ||
+      m.product_name.toLowerCase().includes(term) ||
+      (m.notes && m.notes.toLowerCase().includes(term))
+    )
   })
 
   return (
@@ -131,7 +184,7 @@ export function InventoryView() {
             المخزون وتكلفة البضاعة المباعة (COGS)
           </h2>
           <p className='text-sm text-muted-foreground'>
-            تقييم المخزون بطريقة المتوسط المرجح والتسويات الجردية المباشرة مع
+            تقييم المخزون، مطابقة الرصيد الدفتري، والتسويات الجردية المباشرة مع
             الحسابات (1140)
           </p>
         </div>
@@ -139,18 +192,22 @@ export function InventoryView() {
           <Button
             variant='outline'
             size='sm'
-            onClick={() => refetch()}
+            onClick={() => {
+              void refetch()
+              void movementsQuery.refetch()
+            }}
             disabled={isRefetching}
             className='gap-1.5'
           >
             <RefreshCw
               className={`size-4 ${isRefetching ? 'animate-spin' : ''}`}
             />
-            <span>تحديث التقييم</span>
+            <span>تحديث البيانات</span>
           </Button>
 
           <Button
             className='gap-1.5'
+            disabled={!currency || settingsQuery.isPending || settingsQuery.isError}
             onClick={() => {
               setAdjNumber(`ADJ-${Date.now().toString().slice(-6)}`)
               setIsAdjOpen(true)
@@ -162,23 +219,59 @@ export function InventoryView() {
         </div>
       </div>
 
+      {settingsQuery.isError && (
+        <AccountingQueryError
+          error={settingsQuery.error}
+          onRetry={() => void settingsQuery.refetch()}
+        />
+      )}
+
+      {Boolean(valuation?.uncosted_products_count) && (
+        <div className='flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-200'>
+          <AlertTriangle className='size-4 shrink-0 text-amber-600' />
+          <span>
+            يوجد {valuation?.uncosted_products_count} منتجات متوفرة بالمخزن دون
+            سعر تكلفة محدد؛ قد يختلف تقييم المخزون الفعلي عن رصيد الدفتر العام.
+          </span>
+        </div>
+      )}
+
       {/* بطاقات الإحصائيات العامة للمخزون */}
       <div className='grid gap-4 md:grid-cols-4'>
         <Card>
           <CardHeader className='flex flex-row items-center justify-between pb-2'>
             <CardTitle className='text-sm font-medium'>
-              إجمالي قيمة المخزون
+              تقييم المخزون الحالي
             </CardTitle>
             <Coins className='size-4 text-primary' />
           </CardHeader>
           <CardContent>
             <div className='text-2xl font-bold text-primary'>
               {valuation
-                ? formatMinorUnits(valuation.grand_total_valuation_minor_units)
+                ? formatAmount(valuation.grand_total_valuation_minor_units)
                 : '—'}
             </div>
             <p className='mt-1 text-xs text-muted-foreground'>
-              القيمة الدفترية للأصول المخزنية (1140)
+              بحسب كميات المنتجات وأسعار التكلفة
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className='flex flex-row items-center justify-between pb-2'>
+            <CardTitle className='text-sm font-medium'>
+              رصيد حساب المخزون (GL)
+            </CardTitle>
+            <Boxes className='size-4 text-blue-600' />
+          </CardHeader>
+          <CardContent>
+            <div className='text-2xl font-bold text-blue-600'>
+              {valuation?.gl_inventory_balance_minor_units !== undefined
+                ? formatAmount(valuation.gl_inventory_balance_minor_units)
+                : '—'}
+            </div>
+            <p className='mt-1 text-xs text-muted-foreground'>
+              الرصيد الدفتري في حساب المخزون (1140)
             </p>
           </CardContent>
         </Card>
@@ -212,114 +305,223 @@ export function InventoryView() {
               {valuation?.total_stock_count ?? '—'}
             </div>
             <p className='mt-1 text-xs text-muted-foreground'>
-              قطعة جاهزة للبيع في المستودع
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className='flex flex-row items-center justify-between pb-2'>
-            <CardTitle className='text-sm font-medium'>
-              طريقة احتساب التكلفة
-            </CardTitle>
-            <Boxes className='size-4 text-muted-foreground' />
-          </CardHeader>
-          <CardContent>
-            <div className='mt-1 text-sm font-semibold text-foreground'>
-              المتوسط المرجح (WAC)
-            </div>
-            <p className='mt-1 text-xs text-muted-foreground'>
-              معتمدة وفق معايير المحاسبة الدولية
+              قطعة متوفرة بالمستودع
             </p>
           </CardContent>
         </Card>
       </div>
 
-      {/* جدول تقييم المخزون */}
-      <Card>
-        <CardHeader>
-          <div className='flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center'>
-            <div>
-              <CardTitle className='text-base'>
-                جدول تقييم أصناف المخزون
-              </CardTitle>
-              <CardDescription>
-                تكلفة الوحدة المحتسبة وإجمالي التقييم المخزني لكل منتج
-              </CardDescription>
+      {/* التبويبات الفرعية للمخزون */}
+      <div className='flex items-center gap-2 border-b pb-3'>
+        <Button
+          size='sm'
+          variant={activeSubTab === 'valuation' ? 'default' : 'outline'}
+          onClick={() => setActiveSubTab('valuation')}
+          className='gap-1.5'
+        >
+          <Boxes className='size-4' />
+          <span>تقييم الأصناف</span>
+        </Button>
+        <Button
+          size='sm'
+          variant={activeSubTab === 'movements' ? 'default' : 'outline'}
+          onClick={() => setActiveSubTab('movements')}
+          className='gap-1.5'
+        >
+          <ArrowDownUp className='size-4' />
+          <span>سجل حركات المخزون ({movements.length})</span>
+        </Button>
+      </div>
+
+      {activeSubTab === 'valuation' ? (
+        /* جدول تقييم المخزون */
+        <Card>
+          <CardHeader>
+            <div className='flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center'>
+              <div>
+                <CardTitle className='text-base'>
+                  جدول تقييم أصناف المخزون
+                </CardTitle>
+                <CardDescription>
+                  تكلفة الوحدة المحتسبة وإجمالي التقييم المخزني لكل منتج
+                </CardDescription>
+              </div>
+              <div className='relative w-full sm:w-64'>
+                <Search className='absolute top-2.5 right-2.5 size-4 text-muted-foreground' />
+                <Input
+                  placeholder='بحث باسم المنتج...'
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className='h-9 pr-9 text-xs'
+                />
+              </div>
             </div>
-            <div className='relative w-full sm:w-64'>
-              <Search className='absolute top-2.5 right-2.5 size-4 text-muted-foreground' />
-              <Input
-                placeholder='بحث باسم المنتج...'
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className='h-9 pr-9 text-xs'
+          </CardHeader>
+          <CardContent>
+            {isLoading ? (
+              <div className='flex items-center justify-center gap-2 py-8 text-muted-foreground'>
+                <LoaderCircle className='size-4 animate-spin' />
+                <span>جاري تحميل تقييم المخزون...</span>
+              </div>
+            ) : error ? (
+              <AccountingQueryError
+                error={error}
+                onRetry={() => void refetch()}
               />
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className='flex items-center justify-center gap-2 py-8 text-muted-foreground'>
-              <LoaderCircle className='size-4 animate-spin' />
-              <span>جاري تحميل تقييم المخزون...</span>
-            </div>
-          ) : error ? (
-            <AccountingQueryError
-              error={error}
-              onRetry={() => void refetch()}
-            />
-          ) : filteredItems.length === 0 ? (
-            <div className='py-8 text-center text-muted-foreground'>
-              لا توجد منتجات مسجلة في المخزون حالياً.
-            </div>
-          ) : (
-            <div className='overflow-x-auto'>
-              <table className='w-full text-right text-sm'>
-                <thead className='bg-muted/50 text-xs text-muted-foreground'>
-                  <tr>
-                    <th className='p-3'>اسم المنتج</th>
-                    <th className='p-3'>الكمية بالمخزن</th>
-                    <th className='p-3'>متوسط تكلفة الوحدة</th>
-                    <th className='p-3'>إجمالي التقييم الدفتري</th>
-                    <th className='p-3'>طريقة التقييم</th>
-                  </tr>
-                </thead>
-                <tbody className='divide-y'>
-                  {filteredItems.map((item) => (
-                    <tr key={item.product_id} className='hover:bg-muted/30'>
-                      <td className='flex items-center gap-2 p-3 font-medium'>
-                        <Package className='size-4 text-muted-foreground' />
-                        <span>{item.name}</span>
-                      </td>
-                      <td className='p-3 font-mono text-xs'>
-                        <Badge
-                          variant={
-                            item.stock_quantity > 0 ? 'outline' : 'destructive'
-                          }
-                        >
-                          {item.stock_quantity} وحدة
-                        </Badge>
-                      </td>
-                      <td className='p-3 font-mono text-xs font-semibold'>
-                        {formatMinorUnits(item.unit_cost_minor_units)}
-                      </td>
-                      <td className='p-3 font-mono text-xs font-bold text-primary'>
-                        {formatMinorUnits(item.total_cost_minor_units)}
-                      </td>
-                      <td className='p-3 text-xs'>
-                        <Badge variant='secondary' className='text-xs'>
-                          متوسط مرجح WAC
-                        </Badge>
-                      </td>
+            ) : filteredItems.length === 0 ? (
+              <div className='py-8 text-center text-muted-foreground'>
+                لا توجد منتجات مسجلة في المخزون حالياً.
+              </div>
+            ) : (
+              <div className='overflow-x-auto'>
+                <table className='w-full text-right text-sm'>
+                  <thead className='bg-muted/50 text-xs text-muted-foreground'>
+                    <tr>
+                      <th className='p-3'>اسم المنتج</th>
+                      <th className='p-3'>الكمية بالمخزن</th>
+                      <th className='p-3'>متوسط تكلفة الوحدة</th>
+                      <th className='p-3'>إجمالي التقييم الدفتري</th>
+                      <th className='p-3'>طريقة التقييم</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className='divide-y'>
+                    {filteredItems.map((item) => (
+                      <tr key={item.product_id} className='hover:bg-muted/30'>
+                        <td className='flex items-center gap-2 p-3 font-medium'>
+                          <Package className='size-4 text-muted-foreground' />
+                          <span>{item.name}</span>
+                        </td>
+                        <td className='p-3 font-mono text-xs'>
+                          {item.quantity_type === 'unlimited' ? (
+                            <Badge variant='secondary'>غير محدود</Badge>
+                          ) : (
+                            <Badge
+                              variant={
+                                item.stock_quantity > 0 ? 'outline' : 'destructive'
+                              }
+                            >
+                              {item.stock_quantity} وحدة
+                            </Badge>
+                          )}
+                        </td>
+                        <td className='p-3 font-mono text-xs font-semibold'>
+                          {item.has_cost_price === false
+                            ? 'غير مسعّر'
+                            : formatAmount(item.unit_cost_minor_units)}
+                        </td>
+                        <td className='p-3 font-mono text-xs font-bold text-primary'>
+                          {formatAmount(item.total_cost_minor_units)}
+                        </td>
+                        <td className='p-3 text-xs'>
+                          <Badge variant='secondary' className='text-xs'>
+                            {item.costing_method === 'weighted_average'
+                              ? 'متوسط مرجح WAC'
+                              : item.costing_method}
+                          </Badge>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      ) : (
+        /* جدول حركات المخزون */
+        <Card>
+          <CardHeader>
+            <div className='flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center'>
+              <div>
+                <CardTitle className='text-base'>
+                  سجل حركات المخزون والتسويات
+                </CardTitle>
+                <CardDescription>
+                  حركات الشراء والبيع والمرتجعات والتسويات الجردية المرتبطة
+                  بالقيود
+                </CardDescription>
+              </div>
+              <div className='relative w-full sm:w-64'>
+                <Search className='absolute top-2.5 right-2.5 size-4 text-muted-foreground' />
+                <Input
+                  placeholder='بحث برقم الحركة أو المنتج...'
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className='h-9 pr-9 text-xs'
+                />
+              </div>
             </div>
-          )}
-        </CardContent>
-      </Card>
+          </CardHeader>
+          <CardContent>
+            {movementsQuery.isLoading ? (
+              <div className='flex items-center justify-center gap-2 py-8 text-muted-foreground'>
+                <LoaderCircle className='size-4 animate-spin' />
+                <span>جاري تحميل حركات المخزون...</span>
+              </div>
+            ) : movementsQuery.isError ? (
+              <AccountingQueryError
+                error={movementsQuery.error}
+                onRetry={() => void movementsQuery.refetch()}
+              />
+            ) : filteredMovements.length === 0 ? (
+              <div className='py-8 text-center text-muted-foreground'>
+                لا توجد حركات مخزنية مسجلة حتى الآن.
+              </div>
+            ) : (
+              <div className='overflow-x-auto'>
+                <table className='w-full text-right text-sm'>
+                  <thead className='bg-muted/50 text-xs text-muted-foreground'>
+                    <tr>
+                      <th className='p-3'>رقم الحركة</th>
+                      <th className='p-3'>التاريخ</th>
+                      <th className='p-3'>النوع</th>
+                      <th className='p-3'>الصنف / البيان</th>
+                      <th className='p-3'>الكمية</th>
+                      <th className='p-3'>التكلفة الإجمالية</th>
+                      <th className='p-3'>القيد المرتبط</th>
+                    </tr>
+                  </thead>
+                  <tbody className='divide-y'>
+                    {filteredMovements.map((mov) => (
+                      <tr key={mov.id} className='hover:bg-muted/30'>
+                        <td className='p-3 font-mono text-xs font-semibold text-primary'>
+                          {mov.movement_number}
+                        </td>
+                        <td className='p-3 font-mono text-xs text-muted-foreground'>
+                          {mov.movement_date}
+                        </td>
+                        <td className='p-3'>
+                          <Badge variant='outline' className='text-xs'>
+                            {movementTypeLabels[mov.movement_type] ||
+                              mov.movement_type}
+                          </Badge>
+                        </td>
+                        <td className='p-3 text-xs'>
+                          <div className='font-medium'>{mov.product_name}</div>
+                          {mov.notes && (
+                            <div className='text-muted-foreground'>
+                              {mov.notes}
+                            </div>
+                          )}
+                        </td>
+                        <td className='p-3 font-mono text-xs'>
+                          {mov.quantity}
+                        </td>
+                        <td className='p-3 font-mono text-xs font-bold'>
+                          {formatAmount(mov.total_cost_minor_units)}
+                        </td>
+                        <td className='p-3 font-mono text-xs text-muted-foreground'>
+                          {mov.journal_number || '—'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* مودال تسوية جردية */}
       <Dialog open={isAdjOpen} onOpenChange={setIsAdjOpen}>
@@ -354,6 +556,25 @@ export function InventoryView() {
               </Select>
             </div>
 
+            {items.length > 0 && (
+              <div className='space-y-2'>
+                <Label htmlFor='adj-prod'>المنتج (اختياري)</Label>
+                <Select value={adjProductId} onValueChange={setAdjProductId}>
+                  <SelectTrigger id='adj-prod'>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value='general'>تسوية مخزنية عامة</SelectItem>
+                    {items.map((item) => (
+                      <SelectItem key={item.product_id} value={item.product_id}>
+                        {item.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
             <div className='grid grid-cols-2 gap-3'>
               <div className='space-y-2'>
                 <Label htmlFor='adj-num'>رقم الإذن</Label>
@@ -377,13 +598,14 @@ export function InventoryView() {
             </div>
 
             <div className='space-y-2'>
-              <Label htmlFor='adj-amt'>مبلغ التسوية المالية</Label>
+              <Label htmlFor='adj-amt'>
+                مبلغ التسوية المالية ({currency || '—'})
+              </Label>
               <Input
                 id='adj-amt'
                 type='number'
-                step='0.01'
-                min='0.01'
-                placeholder='0.00'
+                step='any'
+                placeholder='0'
                 value={adjAmount}
                 onChange={(e) => setAdjAmount(e.target.value)}
                 required
@@ -425,7 +647,10 @@ export function InventoryView() {
               >
                 إلغاء
               </Button>
-              <Button type='submit' disabled={adjMutation.isPending}>
+              <Button
+                type='submit'
+                disabled={adjMutation.isPending || !currency}
+              >
                 {adjMutation.isPending && (
                   <LoaderCircle className='ml-2 size-4 animate-spin' />
                 )}

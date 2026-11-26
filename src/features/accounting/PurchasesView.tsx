@@ -3,11 +3,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Check,
   Clock,
+  CreditCard,
   LoaderCircle,
   Plus,
   RotateCcw,
   Search,
   ShoppingCart,
+  Trash2,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useMerchantIdentity } from '@/hooks/useMerchantRealtime'
@@ -36,12 +38,15 @@ import {
   accountingQueryKeys,
   amountToMinorUnits,
   createPurchase,
+  deletePurchase,
   fetchAccountingSettings,
+  fetchAccounts,
   fetchContacts,
   fetchPurchases,
   formatMinorUnits,
   postPurchase,
   reversePurchase,
+  settlePurchase,
   type PurchaseItem,
 } from './accounting-data'
 
@@ -58,13 +63,20 @@ export function PurchasesView() {
   )
   const [isReverseOpen, setIsReverseOpen] = useState(false)
   const [reverseReason, setReverseReason] = useState('')
+  const [isSettleOpen, setIsSettleOpen] = useState(false)
+  const [settleAmount, setSettleAmount] = useState('')
+  const [settleDate, setSettleDate] = useState(() =>
+    new Date().toISOString().slice(0, 10)
+  )
+  const [settleAccountId, setSettleAccountId] = useState('default')
+  const [settleNotes, setSettleNotes] = useState('')
 
   // Form State
   const [billNumber, setBillNumber] = useState(
     () => `BILL-${Date.now().toString().slice(-6)}`
   )
   const [supplierName, setSupplierName] = useState('')
-  const [supplierId, setSupplierId] = useState('')
+  const [supplierId, setSupplierId] = useState('none')
   const [invoiceDate, setInvoiceDate] = useState(() =>
     new Date().toISOString().slice(0, 10)
   )
@@ -76,7 +88,7 @@ export function PurchasesView() {
   const [tax, setTax] = useState('0')
   const [discount, setDiscount] = useState('0')
   const [notes, setNotes] = useState('')
-  const [postImmediately] = useState(true)
+  const [postImmediately, setPostImmediately] = useState(true)
 
   const settingsQuery = useQuery({
     queryKey: [...accountingQueryKeys(merchantId || ''), 'settings'],
@@ -105,8 +117,20 @@ export function PurchasesView() {
     enabled: Boolean(merchantId),
   })
 
+  const accountsQuery = useQuery({
+    queryKey: [...accountingQueryKeys(merchantId || ''), 'accounts'],
+    queryFn: fetchAccounts,
+    enabled: Boolean(merchantId),
+  })
+
   const purchases = purchasesQuery.data?.purchases || []
   const suppliers = suppliersQuery.data || []
+  const cashBankAccounts = (accountsQuery.data || []).filter(
+    (a) =>
+      a.is_postable &&
+      a.is_active &&
+      (a.account_code.startsWith('111') || a.account_code.startsWith('112'))
+  )
   const currency = settingsQuery.data?.functional_currency
 
   const createMutation = useMutation({
@@ -122,6 +146,7 @@ export function PurchasesView() {
       })
       setIsCreateOpen(false)
       setBillNumber(`BILL-${Date.now().toString().slice(-6)}`)
+      setSupplierId('none')
       setSupplierName('')
       setSubtotal('')
       setTax('0')
@@ -150,6 +175,24 @@ export function PurchasesView() {
     },
   })
 
+  const settleMutation = useMutation({
+    mutationFn: settlePurchase,
+    onSuccess: () => {
+      toast.success('تم تسجيل سداد الفاتورة وترحيل سند الصرف بنجاح')
+      queryClient.invalidateQueries({
+        queryKey: accountingQueryKeys(merchantId || ''),
+      })
+      setIsSettleOpen(false)
+      setSelectedPurchase(null)
+      setSettleAmount('')
+      setSettleAccountId('default')
+      setSettleNotes('')
+    },
+    onError: (error) => {
+      toast.error(error instanceof Error ? error.message : 'فشل سداد الفاتورة.')
+    },
+  })
+
   const reverseMutation = useMutation({
     mutationFn: ({ id, reason }: { id: string; reason: string }) =>
       reversePurchase(id, reason),
@@ -167,6 +210,19 @@ export function PurchasesView() {
     },
   })
 
+  const deleteMutation = useMutation({
+    mutationFn: deletePurchase,
+    onSuccess: () => {
+      toast.success('تم حذف مسودة فاتورة الشراء بنجاح')
+      queryClient.invalidateQueries({
+        queryKey: accountingQueryKeys(merchantId || ''),
+      })
+    },
+    onError: (error) => {
+      toast.error(error instanceof Error ? error.message : 'فشل حذف الفاتورة.')
+    },
+  })
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
     if (!currency) {
@@ -180,15 +236,17 @@ export function PurchasesView() {
 
     try {
       const subtotalMinor = amountToMinorUnits(subtotal, currency)
-      const taxMinor = tax ? amountToMinorUnits(tax, currency) : 0
-      const discountMinor = discount
-        ? amountToMinorUnits(discount, currency)
-        : 0
+      const taxMinor =
+        tax && Number(tax) !== 0 ? amountToMinorUnits(tax, currency) : 0
+      const discountMinor =
+        discount && Number(discount) !== 0
+          ? amountToMinorUnits(discount, currency)
+          : 0
 
       createMutation.mutate({
         bill_number: billNumber.trim(),
         supplier_name: supplierName.trim() || 'مورد بضائع عام',
-        supplier_id: supplierId || undefined,
+        supplier_id: supplierId && supplierId !== 'none' ? supplierId : undefined,
         invoice_date: invoiceDate,
         due_date: dueDate || undefined,
         payment_type: paymentType,
@@ -200,6 +258,30 @@ export function PurchasesView() {
       })
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'المبالغ غير صالحة.')
+    }
+  }
+
+  const handleSettleSubmit = (e: FormEvent) => {
+    e.preventDefault()
+    if (!selectedPurchase || !currency) return
+    try {
+      const amountMinor = amountToMinorUnits(settleAmount, currency)
+      const remaining =
+        selectedPurchase.total_minor_units - selectedPurchase.paid_minor_units
+      if (amountMinor > remaining) {
+        toast.error('مبلغ السداد يتجاوز المتبقي على الفاتورة.')
+        return
+      }
+      settleMutation.mutate({
+        purchase_id: selectedPurchase.id,
+        amount_minor_units: amountMinor,
+        payment_date: settleDate,
+        cash_account_id:
+          settleAccountId !== 'default' ? settleAccountId : undefined,
+        description: settleNotes.trim() || undefined,
+      })
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'مبلغ السداد غير صالح.')
     }
   }
 
@@ -272,9 +354,11 @@ export function PurchasesView() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value='all'>كافة الحالات</SelectItem>
-            <SelectItem value='posted'>مرحّلة (POSTED)</SelectItem>
-            <SelectItem value='draft'>مسودة (DRAFT)</SelectItem>
-            <SelectItem value='reversed'>معكوسة (REVERSED)</SelectItem>
+            <SelectItem value='posted'>مرحّلة / غير مسددة</SelectItem>
+            <SelectItem value='partially_paid'>مدفوعة جزئياً</SelectItem>
+            <SelectItem value='paid'>مدفوعة بالكامل</SelectItem>
+            <SelectItem value='draft'>مسودة</SelectItem>
+            <SelectItem value='reversed'>معكوسة</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -302,6 +386,7 @@ export function PurchasesView() {
                     <th className='px-4 py-3'>تاريخ الفاتورة</th>
                     <th className='px-4 py-3'>طريقة السداد</th>
                     <th className='px-4 py-3 text-left'>إجمالي المبلغ</th>
+                    <th className='px-4 py-3 text-left'>المتبقي</th>
                     <th className='px-4 py-3'>الحالة</th>
                     <th className='px-4 py-3 text-center'>الإجراءات</th>
                   </tr>
@@ -310,7 +395,7 @@ export function PurchasesView() {
                   {filtered.length === 0 ? (
                     <tr>
                       <td
-                        colSpan={7}
+                        colSpan={8}
                         className='py-12 text-center text-muted-foreground'
                       >
                         <ShoppingCart className='mx-auto mb-2 size-8 opacity-40' />
@@ -318,89 +403,153 @@ export function PurchasesView() {
                       </td>
                     </tr>
                   ) : (
-                    filtered.map((item) => (
-                      <tr key={item.id} className='hover:bg-muted/30'>
-                        <td className='px-4 py-3 font-mono font-bold text-primary'>
-                          {item.bill_number}
-                        </td>
-                        <td className='px-4 py-3 font-medium'>
-                          {item.supplier_name}
-                        </td>
-                        <td className='px-4 py-3 font-mono text-xs text-muted-foreground'>
-                          {item.invoice_date}
-                        </td>
-                        <td className='px-4 py-3 text-xs'>
-                          {item.payment_type === 'cash'
-                            ? 'نقدي'
-                            : item.payment_type === 'bank'
-                              ? 'بنكي'
-                              : 'آجل (ذمم)'}
-                        </td>
-                        <td className='px-4 py-3 text-left font-mono font-bold text-foreground'>
-                          {currency
-                            ? formatMinorUnits(item.total_minor_units, currency)
-                            : '—'}
-                        </td>
-                        <td className='px-4 py-3'>
-                          <Badge
-                            variant={
-                              item.status === 'posted'
-                                ? 'default'
-                                : item.status === 'reversed'
-                                  ? 'destructive'
-                                  : 'secondary'
-                            }
-                            className={
-                              item.status === 'posted'
-                                ? 'gap-1 bg-emerald-600'
-                                : 'gap-1'
-                            }
-                          >
-                            {item.status === 'posted' ? (
-                              <>
-                                <Check className='size-3' /> مرحّلة
-                              </>
-                            ) : item.status === 'reversed' ? (
-                              <>
-                                <RotateCcw className='size-3' /> ملغاة
-                              </>
-                            ) : (
-                              <>
-                                <Clock className='size-3' /> مسودة
-                              </>
-                            )}
-                          </Badge>
-                        </td>
-                        <td className='px-4 py-3 text-center'>
-                          <div className='flex items-center justify-center gap-1.5'>
-                            {item.status === 'draft' && (
-                              <Button
-                                variant='outline'
-                                size='sm'
-                                onClick={() => postMutation.mutate(item.id)}
-                                disabled={postMutation.isPending}
-                                className='gap-1 text-xs text-emerald-600'
-                              >
-                                <Check className='size-3.5' /> ترحيل
-                              </Button>
-                            )}
-                            {item.status === 'posted' && (
-                              <Button
-                                variant='ghost'
-                                size='sm'
-                                onClick={() => {
-                                  setSelectedPurchase(item)
-                                  setIsReverseOpen(true)
-                                }}
-                                className='gap-1 text-xs text-destructive hover:bg-destructive/10'
-                              >
-                                <RotateCcw className='size-3.5' /> إلغاء
-                              </Button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))
+                    filtered.map((item) => {
+                      const remaining = Math.max(
+                        0,
+                        item.total_minor_units - item.paid_minor_units
+                      )
+                      const canSettle =
+                        item.payment_type === 'credit' &&
+                        (item.status === 'posted' ||
+                          item.status === 'partially_paid') &&
+                        remaining > 0
+                      const canReverse =
+                        (item.status === 'posted' ||
+                          item.status === 'partially_paid' ||
+                          item.status === 'paid') &&
+                        !(item.payment_type === 'credit' && item.paid_minor_units > 0)
+
+                      return (
+                        <tr key={item.id} className='hover:bg-muted/30'>
+                          <td className='px-4 py-3 font-mono font-bold text-primary'>
+                            {item.bill_number}
+                          </td>
+                          <td className='px-4 py-3 font-medium'>
+                            {item.supplier_name}
+                          </td>
+                          <td className='px-4 py-3 font-mono text-xs text-muted-foreground'>
+                            {item.invoice_date}
+                          </td>
+                          <td className='px-4 py-3 text-xs'>
+                            {item.payment_type === 'cash'
+                              ? 'نقدي'
+                              : item.payment_type === 'bank'
+                                ? 'بنكي'
+                                : 'آجل (ذمم)'}
+                          </td>
+                          <td className='px-4 py-3 text-left font-mono font-bold text-foreground'>
+                            {currency
+                              ? formatMinorUnits(item.total_minor_units, currency)
+                              : '—'}
+                          </td>
+                          <td className='px-4 py-3 text-left font-mono text-xs'>
+                            {currency
+                              ? item.status === 'reversed'
+                                ? '—'
+                                : formatMinorUnits(remaining, currency)
+                              : '—'}
+                          </td>
+                          <td className='px-4 py-3'>
+                            <Badge
+                              variant={
+                                item.status === 'posted' ||
+                                item.status === 'paid' ||
+                                item.status === 'partially_paid'
+                                  ? 'default'
+                                  : item.status === 'reversed'
+                                    ? 'destructive'
+                                    : 'secondary'
+                              }
+                              className={
+                                item.status === 'paid'
+                                  ? 'gap-1 bg-emerald-600'
+                                  : item.status === 'partially_paid'
+                                    ? 'gap-1 bg-amber-600'
+                                    : item.status === 'posted'
+                                      ? 'gap-1 bg-blue-600'
+                                      : 'gap-1'
+                              }
+                            >
+                              {item.status === 'paid' ? (
+                                <>
+                                  <Check className='size-3' /> مدفوعة
+                                </>
+                              ) : item.status === 'partially_paid' ? (
+                                <>
+                                  <Clock className='size-3' /> جزئي
+                                </>
+                              ) : item.status === 'posted' ? (
+                                <>
+                                  <Check className='size-3' /> مرحّلة
+                                </>
+                              ) : item.status === 'reversed' ? (
+                                <>
+                                  <RotateCcw className='size-3' /> ملغاة
+                                </>
+                              ) : (
+                                <>
+                                  <Clock className='size-3' /> مسودة
+                                </>
+                              )}
+                            </Badge>
+                          </td>
+                          <td className='px-4 py-3 text-center'>
+                            <div className='flex items-center justify-center gap-1.5'>
+                              {item.status === 'draft' && (
+                                <>
+                                  <Button
+                                    variant='outline'
+                                    size='sm'
+                                    onClick={() => postMutation.mutate(item.id)}
+                                    disabled={postMutation.isPending}
+                                    className='gap-1 text-xs text-emerald-600'
+                                  >
+                                    <Check className='size-3.5' /> ترحيل
+                                  </Button>
+                                  <Button
+                                    variant='ghost'
+                                    size='icon'
+                                    title='حذف المسودة'
+                                    onClick={() => deleteMutation.mutate(item.id)}
+                                    disabled={deleteMutation.isPending}
+                                    className='size-7 text-muted-foreground hover:text-destructive'
+                                  >
+                                    <Trash2 className='size-3.5' />
+                                  </Button>
+                                </>
+                              )}
+                              {canSettle && (
+                                <Button
+                                  variant='outline'
+                                  size='sm'
+                                  onClick={() => {
+                                    setSelectedPurchase(item)
+                                    setSettleAmount(String(remaining))
+                                    setIsSettleOpen(true)
+                                  }}
+                                  className='gap-1 text-xs text-blue-600'
+                                >
+                                  <CreditCard className='size-3.5' /> سداد
+                                </Button>
+                              )}
+                              {canReverse && (
+                                <Button
+                                  variant='ghost'
+                                  size='sm'
+                                  onClick={() => {
+                                    setSelectedPurchase(item)
+                                    setIsReverseOpen(true)
+                                  }}
+                                  className='gap-1 text-xs text-destructive hover:bg-destructive/10'
+                                >
+                                  <RotateCcw className='size-3.5' /> إلغاء
+                                </Button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      )
+                    })
                   )}
                 </tbody>
               </table>
@@ -441,22 +590,26 @@ export function PurchasesView() {
               </div>
             </div>
 
-            <div className='space-y-1.5'>
+            <div className='space-y-2'>
               <Label>المورد</Label>
-              {suppliers.length > 0 ? (
+              {suppliers.length > 0 && (
                 <Select
                   value={supplierId}
                   onValueChange={(val) => {
                     setSupplierId(val)
+                    if (val === 'none') {
+                      setSupplierName('')
+                      return
+                    }
                     const found = suppliers.find((s) => s.id === val)
                     if (found) setSupplierName(found.name)
                   }}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder='اختر مورداً أو أدخل اسماً جديداً' />
+                    <SelectValue placeholder='اختر مورداً مسجلاً أو أدخل اسماً' />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value=''>مورد بضائع عام</SelectItem>
+                    <SelectItem value='none'>مورد غير مسجل / كتابة اسم مخصص</SelectItem>
                     {suppliers.map((s) => (
                       <SelectItem key={s.id} value={s.id}>
                         {s.name} ({s.phone || 'بدون هاتف'})
@@ -464,9 +617,10 @@ export function PurchasesView() {
                     ))}
                   </SelectContent>
                 </Select>
-              ) : (
+              )}
+              {(suppliers.length === 0 || supplierId === 'none') && (
                 <Input
-                  placeholder='اسم المورد'
+                  placeholder='اسم المورد (افتراضياً: مورد بضائع عام)'
                   value={supplierName}
                   onChange={(e) => setSupplierName(e.target.value)}
                 />
@@ -545,6 +699,28 @@ export function PurchasesView() {
               </div>
             </div>
 
+            <div className='space-y-1.5'>
+              <Label>ملاحظات (اختياري)</Label>
+              <Input
+                placeholder='بيان أو ملاحظات حول الفاتورة'
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+              />
+            </div>
+
+            <div className='flex items-center gap-2 pt-1'>
+              <input
+                type='checkbox'
+                id='purchase-post-now'
+                checked={postImmediately}
+                onChange={(e) => setPostImmediately(e.target.checked)}
+                className='size-4 rounded accent-primary'
+              />
+              <Label htmlFor='purchase-post-now' className='cursor-pointer text-xs'>
+                ترحيل الفاتورة فوراً إلى المخزون وذمم الموردين (أو احفظها كمسودة)
+              </Label>
+            </div>
+
             <DialogFooter className='gap-2 pt-2 sm:gap-0'>
               <Button
                 type='button'
@@ -562,7 +738,119 @@ export function PurchasesView() {
               >
                 {createMutation.isPending
                   ? 'جاري الحفظ...'
-                  : 'حفظ وترحيل الفاتورة'}
+                  : postImmediately
+                    ? 'حفظ وترحيل الفاتورة'
+                    : 'حفظ كمسودة'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* نافذة سداد فاتورة مشتريات آجلة */}
+      <Dialog open={isSettleOpen} onOpenChange={setIsSettleOpen}>
+        <DialogContent className='sm:max-w-md'>
+          <DialogHeader>
+            <DialogTitle>سداد فاتورة مشتريات</DialogTitle>
+            <DialogDescription>
+              سداد كلي أو جزئي للفاتورة {selectedPurchase?.bill_number} -{' '}
+              {selectedPurchase?.supplier_name}
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSettleSubmit} className='space-y-4'>
+            {selectedPurchase && currency && (
+              <div className='rounded-lg bg-muted/40 p-3 text-xs space-y-1'>
+                <div className='flex justify-between'>
+                  <span>إجمالي الفاتورة:</span>
+                  <span className='font-mono font-semibold'>
+                    {formatMinorUnits(selectedPurchase.total_minor_units, currency)}
+                  </span>
+                </div>
+                <div className='flex justify-between'>
+                  <span>المدفوع سابقاً:</span>
+                  <span className='font-mono font-semibold'>
+                    {formatMinorUnits(selectedPurchase.paid_minor_units, currency)}
+                  </span>
+                </div>
+                <div className='flex justify-between border-t pt-1 font-bold text-primary'>
+                  <span>المتبقي للسداد:</span>
+                  <span className='font-mono'>
+                    {formatMinorUnits(
+                      Math.max(
+                        0,
+                        selectedPurchase.total_minor_units -
+                          selectedPurchase.paid_minor_units
+                      ),
+                      currency
+                    )}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            <div className='grid grid-cols-2 gap-3'>
+              <div className='space-y-1.5'>
+                <Label>مبلغ السداد ({currency || '—'})</Label>
+                <Input
+                  type='number'
+                  step='any'
+                  value={settleAmount}
+                  onChange={(e) => setSettleAmount(e.target.value)}
+                  required
+                />
+              </div>
+              <div className='space-y-1.5'>
+                <Label>تاريخ السداد</Label>
+                <Input
+                  type='date'
+                  value={settleDate}
+                  onChange={(e) => setSettleDate(e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+
+            <div className='space-y-1.5'>
+              <Label>حساب الدفع (صندوق / بنك)</Label>
+              <Select value={settleAccountId} onValueChange={setSettleAccountId}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='default'>الصندوق العام الافتراضي (1110)</SelectItem>
+                  {cashBankAccounts.map((acc) => (
+                    <SelectItem key={acc.id} value={acc.id}>
+                      {acc.account_code} - {acc.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className='space-y-1.5'>
+              <Label>بيان السداد (اختياري)</Label>
+              <Input
+                placeholder='مثال: دفعة أولى نقداً للمورد'
+                value={settleNotes}
+                onChange={(e) => setSettleNotes(e.target.value)}
+              />
+            </div>
+
+            <DialogFooter className='gap-2 sm:gap-0'>
+              <Button
+                type='button'
+                variant='outline'
+                onClick={() => setIsSettleOpen(false)}
+              >
+                إلغاء
+              </Button>
+              <Button
+                type='submit'
+                disabled={settleMutation.isPending || !currency}
+                className='bg-blue-600 hover:bg-blue-700'
+              >
+                {settleMutation.isPending ? 'جاري السداد...' : 'تأكيد السداد'}
               </Button>
             </DialogFooter>
           </form>

@@ -501,3 +501,189 @@
     height: 0;
   }
 }
+
+.accounting-page-header {
+  display: grid;
+  gap: 1rem;
+  align-items: end;
+  border: 1px solid color-mix(in oklab, var(--border) 78%, transparent);
+  border-radius: 1rem;
+  background: color-mix(in oklab, var(--card) 92%, var(--primary) 8%);
+  padding: 1rem;
+  box-shadow: 0 10px 28px -24px color-mix(in oklab, var(--foreground) 35%, transparent);
+}
+
+.accounting-status-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.accounting-status-item {
+  min-width: 0;
+  border-right: 1px solid var(--border);
+  padding-right: 0.75rem;
+}
+
+.accounting-status-item:first-child {
+  border-right: 0;
+  padding-right: 0;
+}
+
+.accounting-status-item span,
+.accounting-status-item strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accounting-status-item span {
+  color: var(--muted-foreground);
+  font-size: 0.6875rem;
+  line-height: 1.25rem;
+}
+
+.accounting-status-item strong {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.accounting-navigation {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+  background: var(--card);
+  padding: 0.375rem;
+}
+
+.accounting-mobile-select {
+  width: 100%;
+  height: 2.5rem;
+  border: 0;
+  border-radius: 0.625rem;
+  background: var(--muted);
+  color: var(--foreground);
+  padding-inline: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 650;
+  outline: none;
+}
+
+.accounting-mobile-select:focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+.accounting-desktop-nav {
+  display: none;
+  gap: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.accounting-nav-button {
+  display: inline-flex;
+  height: 2.5rem;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.625rem;
+  padding-inline: 0.625rem;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.accounting-nav-button:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+
+.accounting-nav-button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.accounting-nav-active {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: 0 5px 16px -10px color-mix(in oklab, var(--primary) 85%, transparent);
+}
+
+.accounting-nav-active:hover {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+[data-accounting-workspace] [data-slot='card'] {
+  border-radius: 0.875rem;
+  box-shadow: 0 8px 24px -22px color-mix(in oklab, var(--foreground) 38%, transparent);
+}
+
+[data-accounting-workspace] table {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-accounting-workspace] table thead th {
+  background: var(--muted);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+[data-accounting-workspace] table tbody tr {
+  transition: background-color 120ms ease;
+}
+
+[data-accounting-workspace] table tbody tr:hover {
+  background: color-mix(in oklab, var(--accent) 65%, transparent);
+}
+
+[data-accounting-workspace] input,
+[data-accounting-workspace] select,
+[data-accounting-workspace] button,
+[data-accounting-workspace] [role='combobox'] {
+  min-height: 2.25rem;
+}
+
+@media (min-width: 768px) {
+  .accounting-page-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .accounting-status-grid {
+    min-width: 26rem;
+  }
+
+  .accounting-mobile-select {
+    display: none;
+  }
+
+  .accounting-desktop-nav {
+    display: flex;
+  }
+}
+
+@media (max-width: 767px) {
+  .accounting-page-header {
+    padding: 0.875rem;
+  }
+
+  .accounting-status-grid {
+    border-top: 1px solid var(--border);
+    padding-top: 0.75rem;
+  }
+
+  [data-accounting-workspace] [data-slot='card-header'] {
+    padding-inline: 1rem;
+  }
+
+  [data-accounting-workspace] [data-slot='card-content'] {
+    padding-inline: 1rem;
+  }
+}

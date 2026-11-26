@@ -102,8 +102,12 @@ export function DashboardView({
 
   // حساب النقدية والذمم من ميزان المراجعة
   const cashAccounts =
-    tb?.accounts.filter((a) =>
-      ['1100', '1110', '1120'].includes(a.account_code)
+    tb?.accounts.filter(
+      (a) =>
+        a.is_postable !== false &&
+        (['1100', '1110', '1120'].includes(a.account_code) ||
+          a.account_code.startsWith('111') ||
+          a.account_code.startsWith('112'))
     ) || []
   const totalCash = cashAccounts.reduce(
     (sum, a) => sum + (a.ending_debit - a.ending_credit),
@@ -111,14 +115,18 @@ export function DashboardView({
   )
 
   const arAccounts =
-    tb?.accounts.filter((a) => ['1130', '1200'].includes(a.account_code)) || []
+    tb?.accounts.filter(
+      (a) => a.is_postable !== false && ['1130', '1200'].includes(a.account_code)
+    ) || []
   const totalAR = arAccounts.reduce(
     (sum, a) => sum + (a.ending_debit - a.ending_credit),
     0
   )
 
   const apAccounts =
-    tb?.accounts.filter((a) => ['2100'].includes(a.account_code)) || []
+    tb?.accounts.filter(
+      (a) => a.is_postable !== false && ['2100'].includes(a.account_code)
+    ) || []
   const totalAP = apAccounts.reduce(
     (sum, a) => sum + (a.ending_credit - a.ending_debit),
     0

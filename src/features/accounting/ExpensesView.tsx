@@ -9,6 +9,7 @@ import {
   Receipt,
   RotateCcw,
   Search,
+  Trash2,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useMerchantIdentity } from '@/hooks/useMerchantRealtime'
@@ -43,6 +44,8 @@ import {
   accountingQueryKeys,
   amountToMinorUnits,
   createExpense,
+  deleteExpense,
+  fetchAccountingSettings,
   fetchExpenses,
   formatMinorUnits,
   postExpense,
@@ -88,6 +91,15 @@ export function ExpensesView() {
   >('cash')
   const [postImmediately, setPostImmediately] = useState(true)
 
+  const settingsQuery = useQuery({
+    queryKey: [...accountingQueryKeys(merchantId || ''), 'settings'],
+    queryFn: fetchAccountingSettings,
+    enabled: Boolean(merchantId),
+  })
+  const currency = settingsQuery.data?.functional_currency
+  const formatAmount = (val: number) =>
+    currency ? formatMinorUnits(val, currency) : '—'
+
   // Queries
   const {
     data: expensesData,
@@ -119,7 +131,11 @@ export function ExpensesView() {
       queryClient.invalidateQueries({
         queryKey: accountingQueryKeys(merchantId || ''),
       })
-      toast.success('تم تسجيل المصروف بنجاح وترحيله بالدفتر المحاسبي.')
+      toast.success(
+        postImmediately
+          ? 'تم تسجيل المصروف بنجاح وترحيله بالدفتر المحاسبي.'
+          : 'تم حفظ مسودة المصروف بنجاح.'
+      )
       setIsCreateOpen(false)
       resetForm()
     },
@@ -164,6 +180,19 @@ export function ExpensesView() {
     },
   })
 
+  const deleteMutation = useMutation({
+    mutationFn: deleteExpense,
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: accountingQueryKeys(merchantId || ''),
+      })
+      toast.success('تم حذف مسودة المصروف بنجاح.')
+    },
+    onError: (err) => {
+      toast.error(err.message || 'فشل حذف مسودة المصروف.')
+    },
+  })
+
   function resetForm() {
     setExpenseNumber('')
     setExpenseDate(new Date().toISOString().slice(0, 10))
@@ -178,24 +207,31 @@ export function ExpensesView() {
 
   function handleCreate(e: FormEvent) {
     e.preventDefault()
-    const minorUnits = amountToMinorUnits(amount)
-    if (minorUnits <= 0) {
-      toast.error('يرجى إدخال مبلغ مصروف صالح أكبر من الصفر.')
+    if (!currency) {
+      toast.error('حدد العملة الوظيفية في إعدادات المحاسبة قبل تسجيل المصروف.')
       return
     }
-    const taxMinorUnits = taxAmount ? amountToMinorUnits(taxAmount) : 0
-    createMutation.mutate({
-      expense_number:
-        expenseNumber.trim() || `EXP-${Date.now().toString().slice(-6)}`,
-      expense_date: expenseDate,
-      category,
-      description: description.trim(),
-      amount_minor_units: minorUnits,
-      tax_minor_units: taxMinorUnits,
-      vendor_name: vendorName.trim() || undefined,
-      payment_method: paymentMethod,
-      post_immediately: postImmediately,
-    })
+    try {
+      const minorUnits = amountToMinorUnits(amount, currency)
+      const taxMinorUnits =
+        taxAmount && Number(taxAmount) !== 0
+          ? amountToMinorUnits(taxAmount, currency)
+          : 0
+      createMutation.mutate({
+        expense_number:
+          expenseNumber.trim() || `EXP-${Date.now().toString().slice(-6)}`,
+        expense_date: expenseDate,
+        category,
+        description: description.trim(),
+        amount_minor_units: minorUnits,
+        tax_minor_units: taxMinorUnits,
+        vendor_name: vendorName.trim() || undefined,
+        payment_method: paymentMethod,
+        post_immediately: postImmediately,
+      })
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'المبلغ غير صالح.')
+    }
   }
 
   const filteredExpenses = expenses.filter((exp) => {
@@ -227,6 +263,7 @@ export function ExpensesView() {
         </div>
         <Button
           className='gap-1.5'
+          disabled={!currency || settingsQuery.isPending || settingsQuery.isError}
           onClick={() => {
             setExpenseNumber(`EXP-${Date.now().toString().slice(-6)}`)
             setIsCreateOpen(true)
@@ -236,6 +273,13 @@ export function ExpensesView() {
           <span>تسجيل مصروف جديد</span>
         </Button>
       </div>
+
+      {settingsQuery.isError && (
+        <AccountingQueryError
+          error={settingsQuery.error}
+          onRetry={() => void settingsQuery.refetch()}
+        />
+      )}
 
       {/* بطاقات المؤشرات */}
       <div className='grid gap-4 md:grid-cols-3'>
@@ -248,7 +292,7 @@ export function ExpensesView() {
           </CardHeader>
           <CardContent>
             <div className='text-2xl font-bold text-rose-600'>
-              {isError ? '—' : formatMinorUnits(totalPostedAmount)}
+              {isError ? '—' : formatAmount(totalPostedAmount)}
             </div>
             <p className='mt-1 text-xs text-muted-foreground'>
               محملة على حسابات الأرباح والخسائر (المصروفات 6000)
@@ -399,7 +443,7 @@ export function ExpensesView() {
                             : 'مستحق'}
                       </td>
                       <td className='p-3 text-xs font-bold text-rose-600 tabular-nums'>
-                        {formatMinorUnits(exp.amount_minor_units)}
+                        {formatAmount(exp.amount_minor_units)}
                       </td>
                       <td className='p-3 text-xs'>
                         {exp.status === 'posted' ? (
@@ -423,16 +467,28 @@ export function ExpensesView() {
                       <td className='p-3 text-xs'>
                         <div className='flex items-center gap-1.5'>
                           {exp.status === 'draft' && (
-                            <Button
-                              size='sm'
-                              variant='outline'
-                              className='h-7 gap-1 text-xs text-emerald-600'
-                              onClick={() => postMutation.mutate(exp.id)}
-                              disabled={postMutation.isPending}
-                            >
-                              <Check className='size-3' />
-                              <span>ترحيل</span>
-                            </Button>
+                            <>
+                              <Button
+                                size='sm'
+                                variant='outline'
+                                className='h-7 gap-1 text-xs text-emerald-600'
+                                onClick={() => postMutation.mutate(exp.id)}
+                                disabled={postMutation.isPending}
+                              >
+                                <Check className='size-3' />
+                                <span>ترحيل</span>
+                              </Button>
+                              <Button
+                                size='icon'
+                                variant='ghost'
+                                title='حذف المسودة'
+                                className='size-7 text-muted-foreground hover:text-destructive'
+                                onClick={() => deleteMutation.mutate(exp.id)}
+                                disabled={deleteMutation.isPending}
+                              >
+                                <Trash2 className='size-3.5' />
+                              </Button>
+                            </>
                           )}
                           {exp.status === 'posted' && (
                             <Button
@@ -544,25 +600,35 @@ export function ExpensesView() {
               />
             </div>
 
-            <div className='grid grid-cols-2 gap-3'>
+            <div className='grid grid-cols-3 gap-2.5'>
               <div className='space-y-2'>
-                <Label htmlFor='exp-amt'>المبلغ الإجمالي</Label>
+                <Label htmlFor='exp-amt'>المبلغ الإجمالي ({currency || '—'})</Label>
                 <Input
                   id='exp-amt'
                   type='number'
-                  step='0.01'
-                  min='0.01'
-                  placeholder='0.00'
+                  step='any'
+                  placeholder='0'
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   required
                 />
               </div>
               <div className='space-y-2'>
-                <Label htmlFor='exp-ven'>الجهة أو المستفيد (اختياري)</Label>
+                <Label htmlFor='exp-tax'>ضريبة مدخلات ({currency || '—'})</Label>
+                <Input
+                  id='exp-tax'
+                  type='number'
+                  step='any'
+                  placeholder='0'
+                  value={taxAmount}
+                  onChange={(e) => setTaxAmount(e.target.value)}
+                />
+              </div>
+              <div className='space-y-2'>
+                <Label htmlFor='exp-ven'>الجهة / المستفيد</Label>
                 <Input
                   id='exp-ven'
-                  placeholder='اسم المورد أو مقدم الخدمة'
+                  placeholder='اسم المورد'
                   value={vendorName}
                   onChange={(e) => setVendorName(e.target.value)}
                 />
@@ -590,7 +656,7 @@ export function ExpensesView() {
               >
                 إلغاء
               </Button>
-              <Button type='submit' disabled={createMutation.isPending}>
+              <Button type='submit' disabled={createMutation.isPending || !currency}>
                 {createMutation.isPending && (
                   <LoaderCircle className='ml-2 size-4 animate-spin' />
                 )}
@@ -614,7 +680,7 @@ export function ExpensesView() {
           <div className='space-y-4'>
             <div className='rounded-lg bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-400'>
               المصروف المطلوب إلغاؤه: #{selectedExpense?.expense_number} بمبلغ{' '}
-              {formatMinorUnits(selectedExpense?.amount_minor_units ?? 0)}
+              {formatAmount(selectedExpense?.amount_minor_units ?? 0)}
             </div>
 
             <div className='space-y-2'>

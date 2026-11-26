@@ -74,6 +74,18 @@ export type AccountingPeriod = {
   closed_at: number | null
 }
 
+export type FiscalYearItem = {
+  id: string
+  name: string
+  start_date: string
+  end_date: string
+  total_periods: number
+  open_periods: number
+  closed_periods: number
+  status: 'open' | 'closed'
+  created_at: number
+}
+
 export type JournalLine = {
   id?: string
   line_number?: number
@@ -425,6 +437,37 @@ export async function createAccount(payload: {
   return request('create_account', payload)
 }
 
+export async function updateAccount(payload: {
+  account_id: string
+  name?: string
+  is_active?: boolean
+}) {
+  return request('update_account', payload)
+}
+
+export async function fetchFiscalYears(): Promise<FiscalYearItem[]> {
+  const result = await request('list_fiscal_years')
+  return rowsFromResult(result, 'fiscal_years', 'السنوات المالية').map(
+    (record) => {
+      const status = requiredString(record, 'status', 'حالة السنة المالية')
+      if (status !== 'open' && status !== 'closed') {
+        throw new Error('حالة السنة المالية غير صالحة.')
+      }
+      return {
+        id: requiredString(record, 'id', 'معرف السنة المالية'),
+        name: requiredString(record, 'name', 'اسم السنة المالية'),
+        start_date: requiredString(record, 'start_date', 'بداية السنة المالية'),
+        end_date: requiredString(record, 'end_date', 'نهاية السنة المالية'),
+        total_periods: requiredInteger(record, 'total_periods', 'إجمالي الفترات'),
+        open_periods: requiredInteger(record, 'open_periods', 'الفترات المفتوحة'),
+        closed_periods: requiredInteger(record, 'closed_periods', 'الفترات المغلقة'),
+        status,
+        created_at: requiredInteger(record, 'created_at', 'تاريخ الإنشاء'),
+      }
+    }
+  )
+}
+
 export async function fetchPeriods() {
   const result = await request('list_accounting_periods')
   return rowsFromResult(result, 'periods', 'الفترات').map(parsePeriod)
@@ -458,6 +501,7 @@ export async function createJournalEntry(payload: {
   description: string
   idempotency_key: string
   currency: string
+  post_immediately?: boolean
   lines: Array<{
     account_id: string
     description?: string
@@ -479,6 +523,10 @@ export async function reverseJournalEntry(payload: {
   reason: string
 }) {
   return request('reverse_journal_entry', payload)
+}
+
+export async function deleteJournalEntry(journalId: string) {
+  return request('delete_journal_entry', { journal_id: journalId })
 }
 
 export async function fetchAccountingAuditLog() {
@@ -553,14 +601,18 @@ export function amountToMinorUnits(amount: string, currency = 'YER') {
   return Number(minorUnits)
 }
 
-export function formatMinorUnits(amount: number, currency = 'YER') {
+export function formatMinorUnits(
+  amount: number,
+  currency = 'YER',
+  locale = 'ar-YE'
+) {
   const isNegative = amount < 0
   const absAmount = Math.abs(amount)
   if (!Number.isSafeInteger(absAmount)) {
     throw new Error('المبلغ المخزن غير صالح.')
   }
   const digits = currencyFractionDigits(currency)
-  const formatter = new Intl.NumberFormat('ar-YE', {
+  const formatter = new Intl.NumberFormat(locale, {
     style: 'currency',
     currency,
     minimumFractionDigits: 0,
@@ -578,12 +630,12 @@ export function formatMinorUnits(amount: number, currency = 'YER') {
   )
   const localizedFraction = [...fraction]
     .map((digit) =>
-      new Intl.NumberFormat('ar-YE', { useGrouping: false }).format(
+      new Intl.NumberFormat(locale, { useGrouping: false }).format(
         Number(digit)
       )
     )
     .join('')
-  const decimal = new Intl.NumberFormat('ar-YE')
+  const decimal = new Intl.NumberFormat(locale)
     .formatToParts(1.1)
     .find((part) => part.type === 'decimal')?.value
   if (!decimal) throw new Error('تعذر تنسيق العملة.')
@@ -617,6 +669,7 @@ export type ContactItem = {
   address: string | null
   opening_balance_minor_units: number
   opening_balance_type: 'debit' | 'credit'
+  is_active?: boolean
   live_balance_minor_units: number
   total_debit_minor_units: number
   total_credit_minor_units: number
@@ -690,6 +743,52 @@ export type PaymentItem = {
   created_at: number
 }
 
+export type SalesInvoiceItem = {
+  id: string
+  journal_number: string
+  order_number: string
+  entry_date: string
+  description: string
+  customer_id: string | null
+  currency: string
+  payment_method: 'cash' | 'credit' | 'bank'
+  total_minor_units: number
+  tax_minor_units: number
+  cogs_minor_units: number
+  status: 'draft' | 'posted' | 'reversed'
+  reversal_journal_id: string | null
+  reversal_journal_number: string | null
+}
+
+export type UnpostedStoreOrderItem = {
+  ticket_id: string
+  order_date: string
+  customer_name: string
+  currency: string
+  matches_functional_currency: boolean
+  total_major: number
+  total_minor_units: number
+  cogs_minor_units: number
+}
+
+export type InventoryMovementItem = {
+  id: string
+  movement_number: string
+  product_id: string
+  product_name: string
+  movement_type: 'in' | 'out' | 'adjustment' | 'return_in' | 'return_out'
+  quantity: number
+  unit_cost_minor_units: number
+  total_cost_minor_units: number
+  reference_type: string | null
+  reference_id: string | null
+  movement_date: string
+  notes: string | null
+  journal_id: string | null
+  journal_number: string | null
+  created_at: number
+}
+
 export type ContactStatementEntry = {
   entry_date: string
   journal_number: string
@@ -708,9 +807,67 @@ export type ContactStatement = {
   entries: ContactStatementEntry[]
 }
 
-export async function fetchContacts(type?: string, search?: string) {
-  const result = await request('list_contacts', { type, search })
-  return (asRecord(result, 'جهات الاتصال').data as ContactItem[]) || []
+function parseContact(value: unknown): ContactItem {
+  const record = asRecord(value, 'جهة الاتصال')
+  const type = requiredString(record, 'type', 'نوع جهة الاتصال')
+  if (type !== 'customer' && type !== 'supplier' && type !== 'both') {
+    throw new Error('نوع جهة الاتصال غير صالح.')
+  }
+  const openingType = requiredString(
+    record,
+    'opening_balance_type',
+    'طبيعة الرصيد الافتتاحي'
+  )
+  if (openingType !== 'debit' && openingType !== 'credit') {
+    throw new Error('طبيعة الرصيد الافتتاحي غير صالحة.')
+  }
+  return {
+    id: requiredString(record, 'id', 'معرف جهة الاتصال'),
+    type,
+    name: requiredString(record, 'name', 'اسم جهة الاتصال'),
+    phone: nullableString(record, 'phone', 'رقم الهاتف'),
+    email: nullableString(record, 'email', 'البريد الإلكتروني'),
+    tax_number: nullableString(record, 'tax_number', 'الرقم الضريبي'),
+    address: nullableString(record, 'address', 'العنوان'),
+    opening_balance_minor_units: requiredInteger(
+      record,
+      'opening_balance_minor_units',
+      'الرصيد الافتتاحي'
+    ),
+    opening_balance_type: openingType,
+    is_active:
+      record.is_active === undefined
+        ? true
+        : booleanValue(record, 'is_active', 'حالة جهة الاتصال'),
+    live_balance_minor_units: requiredInteger(
+      record,
+      'live_balance_minor_units',
+      'الرصيد الحالي'
+    ),
+    total_debit_minor_units: requiredInteger(
+      record,
+      'total_debit_minor_units',
+      'إجمالي المدين'
+    ),
+    total_credit_minor_units: requiredInteger(
+      record,
+      'total_credit_minor_units',
+      'إجمالي الدائن'
+    ),
+  }
+}
+
+export async function fetchContacts(
+  type?: string,
+  search?: string,
+  includeInactive = false
+): Promise<ContactItem[]> {
+  const result = await request('list_contacts', {
+    type,
+    search,
+    include_inactive: includeInactive,
+  })
+  return rowsFromResult(result, 'data', 'جهات الاتصال').map(parseContact)
 }
 
 export async function createContact(payload: {
@@ -722,8 +879,22 @@ export async function createContact(payload: {
   address?: string
   opening_balance_minor_units?: number
   opening_balance_type?: 'debit' | 'credit'
+  post_opening_to_gl?: boolean
 }) {
   return request('create_contact', payload)
+}
+
+export async function updateContact(payload: {
+  contact_id: string
+  name?: string
+  type?: 'customer' | 'supplier' | 'both'
+  phone?: string | null
+  email?: string | null
+  tax_number?: string | null
+  address?: string | null
+  is_active?: boolean
+}) {
+  return request('update_contact', payload)
 }
 
 export async function fetchContactStatement(
@@ -834,8 +1005,23 @@ export async function postPurchase(purchaseId: string) {
   return request('post_purchase', { purchase_id: purchaseId })
 }
 
+export async function settlePurchase(payload: {
+  purchase_id: string
+  amount_minor_units: number
+  payment_date?: string
+  payment_number?: string
+  cash_account_id?: string
+  description?: string
+}) {
+  return request('settle_purchase', payload)
+}
+
 export async function reversePurchase(purchaseId: string, reason: string) {
   return request('reverse_purchase', { purchase_id: purchaseId, reason })
+}
+
+export async function deletePurchase(purchaseId: string) {
+  return request('delete_purchase', { purchase_id: purchaseId })
 }
 
 export async function fetchExpenses(
@@ -881,6 +1067,10 @@ export async function postExpense(expenseId: string) {
 
 export async function reverseExpense(expenseId: string, reason: string) {
   return request('reverse_expense', { expense_id: expenseId, reason })
+}
+
+export async function deleteExpense(expenseId: string) {
+  return request('delete_expense', { expense_id: expenseId })
 }
 
 export async function fetchCashDesks() {
@@ -932,12 +1122,31 @@ export async function createPayment(payload: {
   return request('create_payment', payload)
 }
 
+export async function reversePayment(payload: {
+  payment_id: string
+  reason: string
+  entry_date?: string
+  period_id?: string
+}) {
+  return request('reverse_payment', payload)
+}
+
+export async function fetchSalesInvoices(limit = 50) {
+  const result = await request('list_sales_invoices', { limit })
+  return (
+    (asRecord(result, 'فواتير المبيعات').data as {
+      invoices: SalesInvoiceItem[]
+      unposted_orders: UnpostedStoreOrderItem[]
+    }) || { invoices: [], unposted_orders: [] }
+  )
+}
+
 export async function postSalesOrder(payload: {
   order_number: string
   customer_name?: string
   customer_id?: string
   order_date?: string
-  payment_method?: 'cash' | 'credit'
+  payment_method?: 'cash' | 'credit' | 'bank'
   total_amount_minor_units: number
   tax_minor_units?: number
   cogs_amount_minor_units?: number
@@ -945,17 +1154,30 @@ export async function postSalesOrder(payload: {
   return request('post_sales_order', payload)
 }
 
+export async function reverseSalesOrder(payload: {
+  journal_id: string
+  reason: string
+  entry_date?: string
+  period_id?: string
+}) {
+  return request('reverse_sales_order', payload)
+}
+
 export async function fetchInventoryValuation() {
   const result = await request('get_inventory_valuation')
   return asRecord(result, 'تقييم المخزون').data as {
     total_products: number
     total_stock_count: number
+    uncosted_products_count?: number
     grand_total_valuation_minor_units: number
+    gl_inventory_balance_minor_units?: number
     costing_method: string
     items: Array<{
       product_id: string
       name: string
+      quantity_type?: 'unlimited' | 'tracked'
       stock_quantity: number
+      has_cost_price?: boolean
       unit_cost_minor_units: number
       total_cost_minor_units: number
       costing_method: string
@@ -969,8 +1191,17 @@ export async function recordInventoryAdjustment(payload: {
   amount_minor_units: number
   reason: string
   adjustment_date?: string
+  product_id?: string
+  product_name?: string
 }) {
   return request('record_inventory_adjustment', payload)
+}
+
+export async function fetchInventoryMovements(limit = 50) {
+  const result = await request('list_inventory_movements', { limit })
+  return (
+    (asRecord(result, 'حركات المخزون').data as InventoryMovementItem[]) || []
+  )
 }
 
 export async function closeFiscalYear(fiscalYearId: string) {

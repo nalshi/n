@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   BookOpen,
   CalendarRange,
+  CheckCircle2,
   History,
   Lock,
   Plus,
@@ -30,16 +31,20 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useMerchantIdentity } from '@/hooks/useMerchantRealtime'
+import { AccountingQueryError } from './AccountingQueryError'
 import {
   accountingQueryKeys,
   closeAccountingPeriod,
+  closeFiscalYear,
   createFiscalYear,
   fetchAccountingAuditLog,
   fetchAccountingSettings,
+  fetchFiscalYears,
   fetchPeriods,
   fiscalYearDates,
   initializeAccounting,
   saveAccountingSettings,
+  type FiscalYearItem,
 } from './accounting-data'
 
 export function SettingsView() {
@@ -50,48 +55,57 @@ export function SettingsView() {
   const [activeSubTab, setActiveSubTab] = useState<'policy' | 'periods' | 'audit'>('policy')
 
   // Queries
-  const { data: settings } = useQuery({
+  const settingsQuery = useQuery({
     queryKey: [...accountingQueryKeys(merchantId || ''), 'settings'],
     queryFn: fetchAccountingSettings,
     enabled: Boolean(merchantId),
   })
+  const settings = settingsQuery.data
 
-  const { data: periods = [], isLoading: isLoadingPeriods } = useQuery({
+  const fiscalYearsQuery = useQuery({
+    queryKey: [...accountingQueryKeys(merchantId || ''), 'fiscal-years'],
+    queryFn: fetchFiscalYears,
+    enabled: Boolean(merchantId),
+  })
+  const fiscalYears = fiscalYearsQuery.data || []
+
+  const periodsQuery = useQuery({
     queryKey: [...accountingQueryKeys(merchantId || ''), 'periods'],
     queryFn: fetchPeriods,
     enabled: Boolean(merchantId),
   })
+  const periods = periodsQuery.data || []
 
-  const { data: auditLogs = [], isLoading: isLoadingAudit } = useQuery({
+  const auditQuery = useQuery({
     queryKey: [...accountingQueryKeys(merchantId || ''), 'audit'],
     queryFn: fetchAccountingAuditLog,
     enabled: Boolean(merchantId),
   })
+  const auditLogs = auditQuery.data || []
 
   // Settings form states
-  const [countryCode, setCountryCode] = useState(() => settings?.country_code || 'YE')
-  const [functionalCurrency, setFunctionalCurrency] = useState(() => settings?.functional_currency || 'YER')
-  const [timezone, setTimezone] = useState(() => settings?.timezone || 'Asia/Aden')
-  const [startDate, setStartDate] = useState(() => settings?.accounting_start_date || '2026-01-01')
-  const [taxEnabled, setTaxEnabled] = useState(() => Boolean(settings?.tax_enabled))
-  const [policyConfirmed, setPolicyConfirmed] = useState(() => Boolean(settings?.policy_confirmed))
+  const [countryCode, setCountryCode] = useState('YE')
+  const [functionalCurrency, setFunctionalCurrency] = useState('YER')
+  const [timezone, setTimezone] = useState('Asia/Aden')
+  const [startDate, setStartDate] = useState('2026-01-01')
+  const [taxEnabled, setTaxEnabled] = useState(false)
+  const [policyConfirmed, setPolicyConfirmed] = useState(false)
 
-  // Update local states when query finishes
-  const [hasLoadedSettings, setHasLoadedSettings] = useState(false)
-  if (settings && !hasLoadedSettings) {
+  useEffect(() => {
+    if (!settings) return
     setCountryCode(settings.country_code || 'YE')
     setFunctionalCurrency(settings.functional_currency || 'YER')
     setTimezone(settings.timezone || 'Asia/Aden')
     setStartDate(settings.accounting_start_date || '2026-01-01')
     setTaxEnabled(Boolean(settings.tax_enabled))
     setPolicyConfirmed(Boolean(settings.policy_confirmed))
-    setHasLoadedSettings(true)
-  }
+  }, [settings])
 
   // Periods modal & form
   const [isAddYearOpen, setIsAddYearOpen] = useState(false)
   const [yearName, setYearName] = useState('')
   const [startMonth, setStartMonth] = useState(() => `${new Date().getFullYear()}-01`)
+  const [closingYear, setClosingYear] = useState<FiscalYearItem | null>(null)
 
   // Mutations
   const saveSettingsMutation = useMutation({
@@ -140,6 +154,18 @@ export function SettingsView() {
     },
   })
 
+  const closeYearMutation = useMutation({
+    mutationFn: closeFiscalYear,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: accountingQueryKeys(merchantId || '') })
+      toast.success('تم إقفال السنة المالية وترحيل صافي الأرباح إلى الأرباح المحتجزة بنجاح.')
+      setClosingYear(null)
+    },
+    onError: (err) => {
+      toast.error(err.message || 'فشل إقفال السنة المالية.')
+    },
+  })
+
   function handleSaveSettings(e: FormEvent) {
     e.preventDefault()
     saveSettingsMutation.mutate({
@@ -179,7 +205,7 @@ export function SettingsView() {
       </div>
 
       {/* تبويبات الإعدادات */}
-      <div className='flex gap-2 border-b pb-3'>
+      <div className='flex flex-wrap gap-2 border-b pb-3'>
         <Button
           variant={activeSubTab === 'policy' ? 'default' : 'outline'}
           size='sm'
@@ -213,161 +239,169 @@ export function SettingsView() {
 
       {/* 1. تبويب السياسة المحاسبية */}
       {activeSubTab === 'policy' && (
-        <div className='grid gap-6 md:grid-cols-3'>
-          <Card className='md:col-span-2'>
-            <CardHeader>
-              <CardTitle className='text-base'>بيانات السياسة والعملة الوظيفية</CardTitle>
-              <CardDescription>
-                تحدد هذه البيانات أساس القيود المحاسبية، والعملة التي يتم بها تسجيل وترحيل الدفتر العام
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSaveSettings} className='space-y-4'>
-                <div className='grid grid-cols-2 gap-4'>
-                  <div className='space-y-2'>
-                    <Label htmlFor='set-curr'>العملة الوظيفية الأساسية (3 أحرف)</Label>
-                    <Input
-                      id='set-curr'
-                      placeholder='مثال: YER, SAR, USD'
-                      value={functionalCurrency}
-                      onChange={(e) => setFunctionalCurrency(e.target.value.toUpperCase())}
-                      maxLength={3}
-                      required
-                    />
-                  </div>
-
-                  <div className='space-y-2'>
-                    <Label htmlFor='set-country'>رمز الدولة (حرفان)</Label>
-                    <Input
-                      id='set-country'
-                      placeholder='مثال: YE, SA, AE'
-                      value={countryCode}
-                      onChange={(e) => setCountryCode(e.target.value.toUpperCase())}
-                      maxLength={2}
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className='grid grid-cols-2 gap-4'>
-                  <div className='space-y-2'>
-                    <Label htmlFor='set-start'>تاريخ بداية المحاسبة</Label>
-                    <Input
-                      id='set-start'
-                      type='date'
-                      value={startDate}
-                      onChange={(e) => setStartDate(e.target.value)}
-                      required
-                    />
-                  </div>
-
-                  <div className='space-y-2'>
-                    <Label htmlFor='set-tz'>المنطقة الزمنية</Label>
-                    <Input
-                      id='set-tz'
-                      placeholder='Asia/Aden'
-                      value={timezone}
-                      onChange={(e) => setTimezone(e.target.value)}
-                    />
-                  </div>
-                </div>
-
-                <div className='space-y-3 pt-2 border-t'>
-                  <div className='flex items-center gap-2'>
-                    <input
-                      type='checkbox'
-                      id='set-tax'
-                      checked={taxEnabled}
-                      onChange={(e) => setTaxEnabled(e.target.checked)}
-                      className='size-4 rounded accent-primary'
-                    />
-                    <Label htmlFor='set-tax' className='cursor-pointer text-xs font-semibold'>
-                      تفعيل نظام ضريبة القيمة المضافة ومحاسبة الضرائب
-                    </Label>
-                  </div>
-
-                  <div className='flex items-center gap-2'>
-                    <input
-                      type='checkbox'
-                      id='set-confirm'
-                      checked={policyConfirmed}
-                      onChange={(e) => setPolicyConfirmed(e.target.checked)}
-                      className='size-4 rounded accent-primary'
-                    />
-                    <Label htmlFor='set-confirm' className='cursor-pointer text-xs font-semibold'>
-                      أؤكد اعتماد السياسة المحاسبية والعملة الوظيفية لنشاط المنشأة
-                    </Label>
-                  </div>
-                </div>
-
-                <div className='pt-2'>
-                  <Button type='submit' disabled={saveSettingsMutation.isPending} className='gap-2'>
-                    <Save className='size-4' />
-                    <span>حفظ إعدادات السياسة</span>
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
-
-          {/* لوحة دليل الحسابات القياسي */}
-          <div className='space-y-4'>
-            <Card>
+        <div className='space-y-4'>
+          {settingsQuery.isError && (
+            <AccountingQueryError
+              error={settingsQuery.error}
+              onRetry={() => void settingsQuery.refetch()}
+            />
+          )}
+          <div className='grid gap-6 md:grid-cols-3'>
+            <Card className='md:col-span-2'>
               <CardHeader>
-                <CardTitle className='text-base'>تهيئة دليل الحسابات</CardTitle>
+                <CardTitle className='text-base'>بيانات السياسة والعملة الوظيفية</CardTitle>
                 <CardDescription>
-                  تهيئة الشجرة القياسية المعتمدة (الأصول، الخصوم، حقوق الملكية، الإيرادات، التكاليف، المصروفات).
+                  تحدد هذه البيانات أساس القيود المحاسبية، والعملة التي يتم بها تسجيل وترحيل الدفتر العام
                 </CardDescription>
               </CardHeader>
-              <CardContent className='space-y-4'>
-                <p className='text-xs text-muted-foreground leading-relaxed'>
-                  هذا الإجراء آمن تماماً، ولا يحذف أي قيود أو حسابات مخصصة سابقة، بل يقوم بتأسيس الحسابات النظامية التأسيسية.
-                </p>
-                <Button
-                  variant='outline'
-                  className='w-full gap-2'
-                  onClick={() => initMutation.mutate()}
-                  disabled={initMutation.isPending}
-                >
-                  <BookOpen className='size-4' />
-                  <span>تهيئة الدليل القياسي (1000 - 6500)</span>
-                </Button>
+              <CardContent>
+                <form onSubmit={handleSaveSettings} className='space-y-4'>
+                  <div className='grid grid-cols-2 gap-4'>
+                    <div className='space-y-2'>
+                      <Label htmlFor='set-curr'>العملة الوظيفية الأساسية (3 أحرف)</Label>
+                      <Input
+                        id='set-curr'
+                        placeholder='مثال: YER, SAR, USD'
+                        value={functionalCurrency}
+                        onChange={(e) => setFunctionalCurrency(e.target.value.toUpperCase())}
+                        maxLength={3}
+                        required
+                      />
+                    </div>
+
+                    <div className='space-y-2'>
+                      <Label htmlFor='set-country'>رمز الدولة (حرفان)</Label>
+                      <Input
+                        id='set-country'
+                        placeholder='مثال: YE, SA, AE'
+                        value={countryCode}
+                        onChange={(e) => setCountryCode(e.target.value.toUpperCase())}
+                        maxLength={2}
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className='grid grid-cols-2 gap-4'>
+                    <div className='space-y-2'>
+                      <Label htmlFor='set-start'>تاريخ بداية المحاسبة</Label>
+                      <Input
+                        id='set-start'
+                        type='date'
+                        value={startDate}
+                        onChange={(e) => setStartDate(e.target.value)}
+                        required
+                      />
+                    </div>
+
+                    <div className='space-y-2'>
+                      <Label htmlFor='set-tz'>المنطقة الزمنية</Label>
+                      <Input
+                        id='set-tz'
+                        placeholder='Asia/Aden'
+                        value={timezone}
+                        onChange={(e) => setTimezone(e.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  <div className='space-y-3 pt-2 border-t'>
+                    <div className='flex items-center gap-2'>
+                      <input
+                        type='checkbox'
+                        id='set-tax'
+                        checked={taxEnabled}
+                        onChange={(e) => setTaxEnabled(e.target.checked)}
+                        className='size-4 rounded accent-primary'
+                      />
+                      <Label htmlFor='set-tax' className='cursor-pointer text-xs font-semibold'>
+                        تفعيل نظام ضريبة القيمة المضافة ومحاسبة الضرائب
+                      </Label>
+                    </div>
+
+                    <div className='flex items-center gap-2'>
+                      <input
+                        type='checkbox'
+                        id='set-confirm'
+                        checked={policyConfirmed}
+                        onChange={(e) => setPolicyConfirmed(e.target.checked)}
+                        className='size-4 rounded accent-primary'
+                      />
+                      <Label htmlFor='set-confirm' className='cursor-pointer text-xs font-semibold'>
+                        أؤكد اعتماد السياسة المحاسبية والعملة الوظيفية لنشاط المنشأة
+                      </Label>
+                    </div>
+                  </div>
+
+                  <div className='pt-2'>
+                    <Button type='submit' disabled={saveSettingsMutation.isPending} className='gap-2'>
+                      <Save className='size-4' />
+                      <span>حفظ إعدادات السياسة</span>
+                    </Button>
+                  </div>
+                </form>
               </CardContent>
             </Card>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className='text-sm'>حالة النظام</CardTitle>
-              </CardHeader>
-              <CardContent className='space-y-2 text-xs'>
-                <div className='flex justify-between py-1 border-b'>
-                  <span className='text-muted-foreground'>العملة الوظيفية:</span>
-                  <span className='font-bold'>{functionalCurrency}</span>
-                </div>
-                <div className='flex justify-between py-1 border-b'>
-                  <span className='text-muted-foreground'>اعتماد السياسة:</span>
-                  <Badge variant={policyConfirmed ? 'default' : 'secondary'} className={policyConfirmed ? 'bg-emerald-600' : ''}>
-                    {policyConfirmed ? 'معتمد' : 'غير معتمد'}
-                  </Badge>
-                </div>
-                <div className='flex justify-between py-1'>
-                  <span className='text-muted-foreground'>نظام الضرائب:</span>
-                  <span>{taxEnabled ? 'مفعل' : 'معطل'}</span>
-                </div>
-              </CardContent>
-            </Card>
+            {/* لوحة دليل الحسابات القياسي */}
+            <div className='space-y-4'>
+              <Card>
+                <CardHeader>
+                  <CardTitle className='text-base'>تهيئة دليل الحسابات</CardTitle>
+                  <CardDescription>
+                    تهيئة الشجرة القياسية المعتمدة (الأصول، الخصوم، حقوق الملكية، الإيرادات، التكاليف، المصروفات).
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className='space-y-4'>
+                  <p className='text-xs text-muted-foreground leading-relaxed'>
+                    هذا الإجراء آمن تماماً، ولا يحذف أي قيود أو حسابات مخصصة سابقة، بل يقوم بتأسيس الحسابات النظامية التأسيسية.
+                  </p>
+                  <Button
+                    variant='outline'
+                    className='w-full gap-2'
+                    onClick={() => initMutation.mutate()}
+                    disabled={initMutation.isPending}
+                  >
+                    <BookOpen className='size-4' />
+                    <span>تهيئة الدليل القياسي (1000 - 6500)</span>
+                  </Button>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className='text-sm'>حالة النظام</CardTitle>
+                </CardHeader>
+                <CardContent className='space-y-2 text-xs'>
+                  <div className='flex justify-between py-1 border-b'>
+                    <span className='text-muted-foreground'>العملة الوظيفية:</span>
+                    <span className='font-bold'>{functionalCurrency}</span>
+                  </div>
+                  <div className='flex justify-between py-1 border-b'>
+                    <span className='text-muted-foreground'>اعتماد السياسة:</span>
+                    <Badge variant={policyConfirmed ? 'default' : 'secondary'} className={policyConfirmed ? 'bg-emerald-600' : ''}>
+                      {policyConfirmed ? 'معتمد' : 'غير معتمد'}
+                    </Badge>
+                  </div>
+                  <div className='flex justify-between py-1'>
+                    <span className='text-muted-foreground'>نظام الضرائب:</span>
+                    <span>{taxEnabled ? 'مفعل' : 'معطل'}</span>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           </div>
         </div>
       )}
 
       {/* 2. تبويب السنوات والفترات المالية */}
       {activeSubTab === 'periods' && (
-        <div className='space-y-4'>
+        <div className='space-y-6'>
           <div className='flex items-center justify-between'>
             <div>
-              <h3 className='font-semibold text-lg'>الفترات المحاسبية الشهرية</h3>
+              <h3 className='font-semibold text-lg'>السنوات والفترات المالية</h3>
               <p className='text-xs text-muted-foreground'>
-                تحدد الفترات المفتوحة التي يُسمح بترحيل القيود خلالها
+                إدارة السنوات المالية، إقفال الفترات الشهرية، والترحيل السنوي للأرباح المحتجزة
               </p>
             </div>
             <Button size='sm' className='gap-1.5' onClick={() => setIsAddYearOpen(true)}>
@@ -376,12 +410,102 @@ export function SettingsView() {
             </Button>
           </div>
 
+          {/* جدول السنوات المالية */}
           <Card>
-            <CardContent className='pt-6'>
-              {isLoadingPeriods ? (
+            <CardHeader>
+              <CardTitle className='text-base'>السنوات المالية</CardTitle>
+              <CardDescription>
+                عند إقفال السنة المالية يتم قيد صافي الأرباح/الخسائر في حساب الأرباح المحتجزة (3200) وإقفال كافة الفترات المفتوحة
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {fiscalYearsQuery.isLoading ? (
+                <div className='py-6 text-center text-muted-foreground text-xs'>
+                  جاري تحميل السنوات المالية...
+                </div>
+              ) : fiscalYearsQuery.isError ? (
+                <AccountingQueryError
+                  error={fiscalYearsQuery.error}
+                  onRetry={() => void fiscalYearsQuery.refetch()}
+                />
+              ) : fiscalYears.length === 0 ? (
+                <div className='py-6 text-center text-muted-foreground text-xs'>
+                  لا توجد سنوات مالية مسجلة بعد.
+                </div>
+              ) : (
+                <div className='overflow-x-auto'>
+                  <table className='w-full text-xs text-right'>
+                    <thead className='bg-muted/50 text-muted-foreground'>
+                      <tr>
+                        <th className='p-3'>السنة المالية</th>
+                        <th className='p-3'>من تاريخ</th>
+                        <th className='p-3'>إلى تاريخ</th>
+                        <th className='p-3'>الفترات المفتوحة / الإجمالي</th>
+                        <th className='p-3'>الحالة</th>
+                        <th className='p-3'>الإجراء</th>
+                      </tr>
+                    </thead>
+                    <tbody className='divide-y'>
+                      {fiscalYears.map((fy) => {
+                        const isFyOpen = fy.status === 'open'
+                        return (
+                          <tr key={fy.id} className='hover:bg-muted/20'>
+                            <td className='p-3 font-semibold'>{fy.name}</td>
+                            <td className='p-3 font-mono'>{fy.start_date}</td>
+                            <td className='p-3 font-mono'>{fy.end_date}</td>
+                            <td className='p-3 font-mono'>
+                              {fy.open_periods} مفتوحة من {fy.total_periods}
+                            </td>
+                            <td className='p-3'>
+                              <Badge
+                                variant={isFyOpen ? 'outline' : 'secondary'}
+                                className={isFyOpen ? 'text-emerald-600 border-emerald-500/30' : 'text-muted-foreground'}
+                              >
+                                {isFyOpen ? 'نشطة (مفتوحة)' : 'مقفلة سنوياً'}
+                              </Badge>
+                            </td>
+                            <td className='p-3'>
+                              {isFyOpen ? (
+                                <Button
+                                  variant='outline'
+                                  size='sm'
+                                  className='h-7 text-xs text-amber-700 dark:text-amber-400 gap-1'
+                                  onClick={() => setClosingYear(fy)}
+                                >
+                                  <Lock className='size-3' />
+                                  <span>إقفال السنة المالية</span>
+                                </Button>
+                              ) : (
+                                <span className='inline-flex items-center gap-1 text-xs text-emerald-600'>
+                                  <CheckCircle2 className='size-3.5' /> مقفلة
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* جدول الفترات المحاسبية الشهرية */}
+          <Card>
+            <CardHeader>
+              <CardTitle className='text-base'>الفترات المحاسبية الشهرية</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {periodsQuery.isLoading ? (
                 <div className='py-8 text-center text-muted-foreground'>
                   جاري تحميل الفترات...
                 </div>
+              ) : periodsQuery.isError ? (
+                <AccountingQueryError
+                  error={periodsQuery.error}
+                  onRetry={() => void periodsQuery.refetch()}
+                />
               ) : periods.length === 0 ? (
                 <div className='py-8 text-center text-muted-foreground'>
                   لا توجد فترات مالية بعد. اضغط على &quot;إنشاء سنة مالية جديدة&quot; للبدء.
@@ -404,7 +528,7 @@ export function SettingsView() {
                         return (
                           <tr key={period.id} className='hover:bg-muted/20'>
                             <td className='p-3 font-semibold'>
-                              {period.period_number ? `فترة شهر ${period.period_number}` : period.id.slice(0, 8)}
+                              {period.name || `فترة شهر ${period.period_number}`}
                             </td>
                             <td className='p-3 font-mono'>{period.start_date}</td>
                             <td className='p-3 font-mono'>{period.end_date}</td>
@@ -454,10 +578,15 @@ export function SettingsView() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {isLoadingAudit ? (
+            {auditQuery.isLoading ? (
               <div className='py-8 text-center text-muted-foreground'>
                 جاري تحميل سجل التدقيق...
               </div>
+            ) : auditQuery.isError ? (
+              <AccountingQueryError
+                error={auditQuery.error}
+                onRetry={() => void auditQuery.refetch()}
+              />
             ) : auditLogs.length === 0 ? (
               <div className='py-8 text-center text-muted-foreground'>
                 لا توجد عمليات مسجلة في سجل التدقيق حتى الآن.
@@ -539,6 +668,30 @@ export function SettingsView() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* مودال تأكيد إقفال السنة المالية */}
+      <Dialog open={Boolean(closingYear)} onOpenChange={(open) => !open && setClosingYear(null)}>
+        <DialogContent className='sm:max-w-md'>
+          <DialogHeader>
+            <DialogTitle>تأكيد إقفال السنة المالية</DialogTitle>
+            <DialogDescription>
+              سيتم تصفير حسابات الإيرادات والتكاليف والمصروفات للسنة المالية &quot;{closingYear?.name}&quot; وترحيل صافي الربح/الخسارة إلى الأرباح المحتجزة (3200)، وإقفال كافة فتراتها. لا يمكن التراجع عن هذا الإجراء.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className='gap-2 sm:gap-0'>
+            <Button variant='outline' onClick={() => setClosingYear(null)}>
+              تراجع
+            </Button>
+            <Button
+              variant='destructive'
+              disabled={closeYearMutation.isPending}
+              onClick={() => closingYear && closeYearMutation.mutate(closingYear.id)}
+            >
+              {closeYearMutation.isPending ? 'جاري الإقفال...' : 'تأكيد إقفال السنة المالية'}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

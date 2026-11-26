@@ -1,5 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from '@tanstack/react-router'
 import { AccountingLayout } from './AccountingLayout'
 import { type AccountingTabId } from './accounting-tabs'
 import { DashboardView } from './DashboardView'
@@ -22,6 +23,11 @@ function getInitialTab(): AccountingTabId {
   if (typeof window === 'undefined') return 'dashboard'
   const params = new URLSearchParams(window.location.search)
   const tab = params.get('tab') as AccountingTabId | null
+  return isValidAccountingTab(tab) ? tab : 'dashboard'
+}
+
+function isValidAccountingTab(tab: string | null): tab is AccountingTabId {
+  if (!tab) return false
   const validTabs: AccountingTabId[] = [
     'dashboard',
     'accounts',
@@ -39,35 +45,29 @@ function getInitialTab(): AccountingTabId {
     'reports',
     'settings',
   ]
-  if (tab && validTabs.includes(tab)) {
-    return tab
-  }
-  return 'dashboard'
+  return validTabs.includes(tab as AccountingTabId)
 }
 
 export function Accounting() {
   const [activeTab, setActiveTab] = useState<AccountingTabId>(getInitialTab)
+  const locationHref = useLocation({ select: (location) => location.href })
+  const navigate = useNavigate()
 
-  // Listen to popstate (back/forward browser buttons)
+  // Keep the active accounting section synchronized with sidebar links,
+  // browser history, and direct URLs.
   useEffect(() => {
-    function onPopState() {
-      setActiveTab(getInitialTab())
-    }
-    window.addEventListener('popstate', onPopState)
-    return () => window.removeEventListener('popstate', onPopState)
-  }, [])
+    const queryIndex = locationHref.indexOf('?')
+    const search = queryIndex >= 0 ? locationHref.slice(queryIndex) : ''
+    const tab = new URLSearchParams(search).get('tab')
+    setActiveTab(isValidAccountingTab(tab) ? tab : 'dashboard')
+  }, [locationHref])
 
   function handleTabChange(tab: AccountingTabId) {
     setActiveTab(tab)
-    if (typeof window !== 'undefined') {
-      const url = new URL(window.location.href)
-      if (tab === 'dashboard') {
-        url.searchParams.delete('tab')
-      } else {
-        url.searchParams.set('tab', tab)
-      }
-      window.history.pushState(null, '', url.toString())
-    }
+    void navigate({
+      to: '/accounting',
+      search: tab === 'dashboard' ? {} : { tab },
+    })
   }
 
   function renderActiveView() {
