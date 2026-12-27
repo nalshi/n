@@ -104,13 +104,18 @@ export function ProductTermsTab({ scope, role }: { scope: string; role: string }
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className='flex items-center gap-2'>
-          <Scale className='size-5 text-primary' /> أسعار المنتجات والحقوق المالية
-        </CardTitle>
-        <CardDescription>
-          تُستخدم هذه القيم لإنشاء نسخة ثابتة عند تنفيذ كل طلب، بحيث لا تتغير الطلبات التاريخية إذا عُدّل السعر لاحقًا.
-        </CardDescription>
+      <CardHeader className='flex flex-row flex-wrap items-center justify-between gap-3'>
+        <div>
+          <CardTitle className='flex items-center gap-2'>
+            <Scale className='size-5 text-primary' /> أسعار المنتجات والحقوق المالية
+          </CardTitle>
+          <CardDescription>
+            يمكنك إضافة ونشر المنتجات وتحديد حقوقها المالية مباشرة من صفحة «إضافة منتج»، وتظهر هنا تلقائيًا لمتابعة الأسعار التاريخية.
+          </CardDescription>
+        </div>
+        <Button asChild size='sm'>
+          <a href='/products?create=true'>إضافة ونشر منتج في المتجر</a>
+        </Button>
       </CardHeader>
       <CardContent>
         {termsQuery.isError ? (

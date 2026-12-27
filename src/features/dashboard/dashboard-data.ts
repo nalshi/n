@@ -33,6 +33,10 @@ export type DashboardProduct = {
   isAvailable: boolean
   approvalStatus: string
   options: ProductOption[]
+  deliveryFee?: number
+  deliveryFeeBeneficiary?: 'courier' | 'store' | 'nalsh'
+  deliveryIsNalshProfit?: boolean
+  discountBearer?: 'store' | 'nalsh' | 'shared'
 }
 
 export type DashboardCategory = {
@@ -355,6 +359,27 @@ function normalizeProducts(result: ApiResult): DashboardProduct[] {
           product.isAvailable === undefined),
       approvalStatus: readString(product.approval_status) || 'approved',
       options: normalizeOptions(product.options),
+      deliveryFee:
+        product.delivery_fee_minor !== undefined &&
+        product.delivery_fee_minor !== null
+          ? readNumber(product.delivery_fee_minor) /
+            ((readString(product.currency) || 'YER').toUpperCase() === 'YER'
+              ? 1
+              : 100)
+          : 0,
+      deliveryFeeBeneficiary: (product.delivery_fee_beneficiary === 'store'
+        ? 'store'
+        : product.delivery_fee_beneficiary === 'nalsh'
+          ? 'nalsh'
+          : 'courier') as 'courier' | 'store' | 'nalsh',
+      deliveryIsNalshProfit:
+        product.delivery_is_nalsh_profit === 1 ||
+        product.delivery_is_nalsh_profit === true,
+      discountBearer: (product.discount_bearer === 'nalsh'
+        ? 'nalsh'
+        : product.discount_bearer === 'shared'
+          ? 'shared'
+          : 'store') as 'store' | 'nalsh' | 'shared',
     }))
     .filter((product) => product.id)
     .sort(

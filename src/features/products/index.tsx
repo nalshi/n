@@ -103,6 +103,10 @@ type ProductDraft = {
   isAvailable: boolean
   variantsEnabled: boolean
   options: DraftOption[]
+  deliveryFee: string
+  deliveryFeeBeneficiary: 'courier' | 'store' | 'nalsh'
+  deliveryIsNalshProfit: boolean
+  discountBearer: 'store' | 'nalsh' | 'shared'
 }
 
 type StockDraft = {
@@ -139,6 +143,10 @@ function emptyDraft(): ProductDraft {
     isAvailable: true,
     variantsEnabled: false,
     options: [],
+    deliveryFee: '0',
+    deliveryFeeBeneficiary: 'courier',
+    deliveryIsNalshProfit: false,
+    discountBearer: 'store',
   }
 }
 
@@ -159,6 +167,10 @@ function draftFromProduct(product: DashboardProduct): ProductDraft {
     isAvailable: product.isAvailable,
     variantsEnabled: product.options.length > 0,
     options: product.options.map((option) => ({ ...option, imageFile: null })),
+    deliveryFee: String(product.deliveryFee ?? 0),
+    deliveryFeeBeneficiary: product.deliveryFeeBeneficiary || 'courier',
+    deliveryIsNalshProfit: Boolean(product.deliveryIsNalshProfit),
+    discountBearer: product.discountBearer || 'store',
   }
 }
 
@@ -479,6 +491,15 @@ function ProductsWorkspace({
       payload.set('cost_price', String(Number(draft.costPrice) || 0))
       payload.set('store_payout', String(Number(draft.costPrice) || 0))
       payload.set('discount', String(Number(draft.discount) || 0))
+      payload.set('delivery_fee', String(Math.max(0, Number(draft.deliveryFee) || 0)))
+      payload.set('delivery_fee_beneficiary', draft.deliveryFeeBeneficiary)
+      payload.set(
+        'delivery_is_nalsh_profit',
+        draft.deliveryFeeBeneficiary === 'nalsh' && draft.deliveryIsNalshProfit
+          ? '1'
+          : '0'
+      )
+      payload.set('discount_bearer', draft.discountBearer)
       payload.set('currency', draft.currency)
       payload.set('isAvailable', draft.isAvailable ? '1' : '0')
       payload.set('existing_image', draft.image)
@@ -592,6 +613,12 @@ function ProductsWorkspace({
                 ({ imageFile: _imageFile, ...option }) => option
               )
             : [],
+          deliveryFee: Math.max(0, Number(draft.deliveryFee) || 0),
+          deliveryFeeBeneficiary: draft.deliveryFeeBeneficiary,
+          deliveryIsNalshProfit:
+            draft.deliveryFeeBeneficiary === 'nalsh' &&
+            draft.deliveryIsNalshProfit,
+          discountBearer: draft.discountBearer,
         })
       }
       toast.success(
@@ -1821,6 +1848,61 @@ function ProductEditor({
                   )}
                 </>
               )}
+              <Field label='رسوم التوصيل (الافتراضية)'>
+                <Input
+                  type='number'
+                  min='0'
+                  step='0.01'
+                  value={draft.deliveryFee}
+                  onChange={(event) =>
+                    setDraft((current) => ({
+                      ...current,
+                      deliveryFee: event.target.value,
+                    }))
+                  }
+                />
+              </Field>
+              <Field label='الجهة المستحقة للتوصيل'>
+                <Select
+                  value={draft.deliveryFeeBeneficiary}
+                  onValueChange={(
+                    deliveryFeeBeneficiary: 'courier' | 'store' | 'nalsh'
+                  ) =>
+                    setDraft((current) => ({
+                      ...current,
+                      deliveryFeeBeneficiary,
+                    }))
+                  }
+                >
+                  <SelectTrigger className='w-full'>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value='courier'>المندوب / جهة التوصيل</SelectItem>
+                    <SelectItem value='store'>المحل</SelectItem>
+                    <SelectItem value='nalsh'>نالش</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field label='الجهة المتحملة للخصم'>
+                <Select
+                  value={draft.discountBearer}
+                  onValueChange={(
+                    discountBearer: 'store' | 'nalsh' | 'shared'
+                  ) =>
+                    setDraft((current) => ({ ...current, discountBearer }))
+                  }
+                >
+                  <SelectTrigger className='w-full'>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value='store'>المحل</SelectItem>
+                    <SelectItem value='nalsh'>نالش</SelectItem>
+                    <SelectItem value='shared'>مشترك</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
             </div>
             {draft.variantsEnabled && (
               <div className='grid gap-3'>
