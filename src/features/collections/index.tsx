@@ -1,6 +1,7 @@
 import { useLocation, useNavigate } from '@tanstack/react-router'
 import {
   BarChart3,
+  Building2,
   History,
   Receipt,
   Scale,
@@ -21,6 +22,7 @@ import { CollectionsReportsTab } from './CollectionsReportsTab'
 import { AuditAndRefundsTab, ProductTermsTab } from './ProductTermsAndAuditTabs'
 import { SettlementsTab } from './SettlementsTab'
 import { StoreAccountsTab } from './StoreAccountsTab'
+import { StoresManagementTab } from './StoresManagementTab'
 import type { CollectionTabId } from './collections-data'
 
 const ALL_TABS: Array<{
@@ -29,13 +31,14 @@ const ALL_TABS: Array<{
   icon: typeof BarChart3
   roles: string[]
 }> = [
-  { id: 'reports', label: 'التقارير والتنبيهات', icon: BarChart3, roles: ['admin', 'accountant', 'merchant'] },
-  { id: 'orders', label: 'الطلبات ودورة التحصيل', icon: ShoppingBag, roles: ['admin', 'accountant', 'merchant', 'delivery'] },
+  { id: 'stores', label: 'إدارة المحلات', icon: Store, roles: ['admin', 'accountant', 'merchant'] },
+  { id: 'orders', label: 'الطلبات السهلة', icon: ShoppingBag, roles: ['admin', 'accountant', 'merchant', 'delivery'] },
   { id: 'cash-collection', label: 'التحصيل النقدي', icon: Wallet, roles: ['admin', 'accountant', 'merchant', 'delivery'] },
-  { id: 'store-accounts', label: 'الحساب المالي للمحلات', icon: Store, roles: ['admin', 'accountant', 'merchant'] },
+  { id: 'store-accounts', label: 'الحساب المالي للمحلات', icon: Building2, roles: ['admin', 'accountant', 'merchant'] },
   { id: 'settlements', label: 'التسويات المالية', icon: Receipt, roles: ['admin', 'accountant', 'merchant'] },
-  { id: 'products-terms', label: 'أسعار وحقوق المنتجات', icon: Scale, roles: ['admin', 'accountant', 'merchant'] },
-  { id: 'audit', label: 'المرتجعات وسجل التدقيق', icon: History, roles: ['admin', 'accountant', 'merchant'] },
+  { id: 'products-terms', label: 'أسعار المنتجات', icon: Scale, roles: ['admin', 'accountant', 'merchant'] },
+  { id: 'reports', label: 'التقارير والتنبيهات', icon: BarChart3, roles: ['admin', 'accountant', 'merchant'] },
+  { id: 'audit', label: 'المرتجعات والتدقيق', icon: History, roles: ['admin', 'accountant', 'merchant'] },
 ]
 
 export function CollectionsWorkspace() {
@@ -76,7 +79,6 @@ export function CollectionsWorkspace() {
     })
   }
 
-  const state = { tab: activeTab, storeId, orderId }
   const scope = merchantId || 'default'
 
   return (
@@ -85,14 +87,14 @@ export function CollectionsWorkspace() {
       <Main className='space-y-5 p-3 sm:p-5 lg:p-6'>
         <MerchantPageHeading
           section={{ title: 'الرئيسية', url: '/' }}
-          title='نظام التحصيل النقدي والتسويات المالية'
-          description='إدارة دورة الطلبات، تحصيل المبالغ عند التسليم، الحسابات المستقلة للمحلات، التسويات الجزئية والكلية، والتقارير والتنبيهات.'
+          title='إدارة المحلات والطلبات والتحصيل النقدي'
+          description='إدارة سهلة للمحلات ومواقعها على الخريطة، الطلبات السريعة بخطوات واضحة، التحصيل النقدي، والتسويات المالية المستقلة.'
         />
 
-        <nav className='flex flex-wrap gap-2 border-b pb-3' aria-label='أقسام التحصيل والتسويات'>
+        <nav className='flex flex-wrap gap-2 border-b pb-3' aria-label='أقسام المحلات والتحصيل'>
           {visibleTabs.map((tab) => {
             const Icon = tab.icon
-            const isActive = state.tab === tab.id
+            const isActive = activeTab === tab.id
             return (
               <button
                 key={tab.id}
@@ -111,25 +113,33 @@ export function CollectionsWorkspace() {
           })}
         </nav>
 
-        {state.tab === 'reports' && (
+        {activeTab === 'stores' && (
+          <StoresManagementTab scope={scope} role={primaryRole} onNavigate={handleNavigate} />
+        )}
+        {activeTab === 'reports' && (
           <CollectionsReportsTab scope={scope} role={primaryRole} onNavigate={handleNavigate} />
         )}
-        {state.tab === 'orders' && (
-          <CollectionsOrdersTab scope={scope} role={primaryRole} initialOrderId={state.orderId} />
+        {activeTab === 'orders' && (
+          <CollectionsOrdersTab
+            scope={scope}
+            role={primaryRole}
+            initialOrderId={orderId}
+            initialStoreId={storeId}
+          />
         )}
-        {state.tab === 'cash-collection' && (
+        {activeTab === 'cash-collection' && (
           <CashCollectionTab scope={scope} role={primaryRole} />
         )}
-        {state.tab === 'store-accounts' && (
-          <StoreAccountsTab scope={scope} role={primaryRole} initialStoreId={state.storeId} />
+        {activeTab === 'store-accounts' && (
+          <StoreAccountsTab scope={scope} role={primaryRole} initialStoreId={storeId} />
         )}
-        {state.tab === 'settlements' && (
+        {activeTab === 'settlements' && (
           <SettlementsTab scope={scope} role={primaryRole} />
         )}
-        {state.tab === 'products-terms' && (
+        {activeTab === 'products-terms' && (
           <ProductTermsTab scope={scope} role={primaryRole} />
         )}
-        {state.tab === 'audit' && <AuditAndRefundsTab scope={scope} />}
+        {activeTab === 'audit' && <AuditAndRefundsTab scope={scope} />}
       </Main>
     </>
   )

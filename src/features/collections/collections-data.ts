@@ -2,6 +2,7 @@ import { authApiRequest } from '@/lib/auth-api'
 import type { ApiResult } from '@/lib/merchant-api'
 
 export type CollectionTabId =
+  | 'stores'
   | 'reports'
   | 'orders'
   | 'cash-collection'
@@ -721,6 +722,43 @@ export async function fetchCollectionAuditLogs(storeId?: string) {
 export async function fetchDeliveryAgents() {
   const res = await callCollectionApi<DeliveryAgentOption[]>('list_delivery_agents', {})
   return res.data
+}
+
+export type ManagedStore = {
+  store_id: string
+  username: string
+  store_name: string
+  phone: string
+  whatsapp: string
+  store_type: string
+  address: string
+  location_url: string
+  lat: number | null
+  lng: number | null
+  notes: string
+  currency: string
+  balance_due_to_nalsh_minor: number
+  total_settlements_received_minor: number
+  settlement_cycle: string
+  next_due_date: string | null
+  credit_limit_minor: number
+  is_suspended: number
+  suspension_reason: string | null
+  is_overdue: boolean
+  total_orders: number
+  active_orders: number
+}
+
+export async function fetchManagedStores(search?: string) {
+  const res = await callCollectionApi<ManagedStore[]>(
+    'list_managed_stores',
+    search?.trim() ? { search: search.trim() } : {}
+  )
+  return res.data
+}
+
+export async function saveManagedStoreApi(payload: Record<string, unknown>) {
+  return callCollectionApi<ManagedStore>('save_managed_store', payload)
 }
 
 function escapeHtml(value: unknown) {

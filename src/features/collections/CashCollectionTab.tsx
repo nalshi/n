@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { AccountingQueryError } from '@/features/accounting/AccountingQueryError'
+import { CollectionQueryError } from './CollectionQueryError'
 import {
   COLLECTION_STATUS_META,
   PAYMENT_METHOD_LABELS,
@@ -193,7 +193,7 @@ export function CashCollectionTab({ scope, role }: { scope: string; role: string
         </CardHeader>
         <CardContent>
           {collectionsQuery.isError ? (
-            <AccountingQueryError error={collectionsQuery.error} onRetry={() => void collectionsQuery.refetch()} />
+            <CollectionQueryError error={collectionsQuery.error} onRetry={() => void collectionsQuery.refetch()} />
           ) : records.length === 0 ? (
             <p className='p-6 text-center text-sm text-muted-foreground'>لا توجد سجلات تحصيل مطابقة حاليًا.</p>
           ) : (

@@ -21,7 +21,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { AccountingQueryError } from '@/features/accounting/AccountingQueryError'
+import { CollectionQueryError } from './CollectionQueryError'
 import {
   PAYMENT_METHOD_LABELS,
   collectionsQueryKey,
@@ -295,7 +295,7 @@ export function SettlementsTab({ scope, role }: { scope: string; role: string })
         </CardHeader>
         <CardContent>
           {settlementsQuery.isError ? (
-            <AccountingQueryError error={settlementsQuery.error} onRetry={() => void settlementsQuery.refetch()} />
+            <CollectionQueryError error={settlementsQuery.error} onRetry={() => void settlementsQuery.refetch()} />
           ) : settlements.length === 0 ? (
             <p className='p-6 text-center text-sm text-muted-foreground'>لا توجد تسويات مسجلة حاليًا.</p>
           ) : (

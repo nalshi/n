@@ -26,7 +26,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { AccountingQueryError } from '@/features/accounting/AccountingQueryError'
+import { CollectionQueryError } from './CollectionQueryError'
 import {
   SETTLEMENT_CYCLE_LABELS,
   SETTLEMENT_STATUS_LABELS,
@@ -219,7 +219,7 @@ export function StoreAccountsTab({
   }
 
   if (accountsQuery.isError) {
-    return <AccountingQueryError error={accountsQuery.error} onRetry={() => void accountsQuery.refetch()} />
+    return <CollectionQueryError error={accountsQuery.error} onRetry={() => void accountsQuery.refetch()} />
   }
 
   const acc = detail?.account
@@ -279,7 +279,7 @@ export function StoreAccountsTab({
 
       <div className='space-y-5'>
         {detailQuery.isError ? (
-          <AccountingQueryError error={detailQuery.error} onRetry={() => void detailQuery.refetch()} />
+          <CollectionQueryError error={detailQuery.error} onRetry={() => void detailQuery.refetch()} />
         ) : !acc ? (
           <Card><CardContent className='p-8 text-center text-sm text-muted-foreground'>اختر محلًا لعرض حسابه المالي.</CardContent></Card>
         ) : (

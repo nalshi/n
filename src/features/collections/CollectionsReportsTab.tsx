@@ -29,7 +29,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { AccountingQueryError } from '@/features/accounting/AccountingQueryError'
+import { CollectionQueryError } from './CollectionQueryError'
 import {
   COLLECTION_STATUS_META,
   SETTLEMENT_STATUS_LABELS,
@@ -272,7 +272,7 @@ export function CollectionsReportsTab({
       </Card>
 
       {reportsQuery.isError ? (
-        <AccountingQueryError error={reportsQuery.error} onRetry={() => void reportsQuery.refetch()} />
+        <CollectionQueryError error={reportsQuery.error} onRetry={() => void reportsQuery.refetch()} />
       ) : reportsQuery.isPending ? (
         <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-5'>
           {Array.from({ length: 10 }).map((_, idx) => (
@@ -310,7 +310,7 @@ export function CollectionsReportsTab({
         </CardHeader>
         <CardContent>
           {alertsQuery.isError ? (
-            <AccountingQueryError error={alertsQuery.error} onRetry={() => void alertsQuery.refetch()} />
+            <CollectionQueryError error={alertsQuery.error} onRetry={() => void alertsQuery.refetch()} />
           ) : alerts.length === 0 ? (
             <p className='rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground'>
               لا توجد تنبيهات مالية معلقة حاليًا.

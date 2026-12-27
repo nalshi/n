@@ -27,7 +27,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { AccountingQueryError } from '@/features/accounting/AccountingQueryError'
+import { CollectionQueryError } from './CollectionQueryError'
 import {
   BENEFICIARY_LABELS,
   DISCOUNT_BEARER_LABELS,
@@ -114,7 +114,7 @@ export function ProductTermsTab({ scope, role }: { scope: string; role: string }
       </CardHeader>
       <CardContent>
         {termsQuery.isError ? (
-          <AccountingQueryError error={termsQuery.error} onRetry={() => void termsQuery.refetch()} />
+          <CollectionQueryError error={termsQuery.error} onRetry={() => void termsQuery.refetch()} />
         ) : rows.length === 0 ? (
           <p className='p-6 text-center text-sm text-muted-foreground'>لا توجد منتجات مرتبطة بالمحل بعد.</p>
         ) : (
@@ -262,7 +262,7 @@ export function AuditAndRefundsTab({ scope }: { scope: string }) {
         </CardHeader>
         <CardContent>
           {refundsQuery.isError ? (
-            <AccountingQueryError error={refundsQuery.error} onRetry={() => void refundsQuery.refetch()} />
+            <CollectionQueryError error={refundsQuery.error} onRetry={() => void refundsQuery.refetch()} />
           ) : (refundsQuery.data || []).length === 0 ? (
             <p className='p-4 text-center text-sm text-muted-foreground'>لا توجد مرتجعات مسجلة.</p>
           ) : (
@@ -306,7 +306,7 @@ export function AuditAndRefundsTab({ scope }: { scope: string }) {
         </CardHeader>
         <CardContent>
           {auditsQuery.isError ? (
-            <AccountingQueryError error={auditsQuery.error} onRetry={() => void auditsQuery.refetch()} />
+            <CollectionQueryError error={auditsQuery.error} onRetry={() => void auditsQuery.refetch()} />
           ) : (auditsQuery.data || []).length === 0 ? (
             <p className='p-4 text-center text-sm text-muted-foreground'>لا توجد أحداث تدقيق بعد.</p>
           ) : (
