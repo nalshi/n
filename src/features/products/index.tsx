@@ -477,6 +477,7 @@ function ProductsWorkspace({
       payload.set('mainDescription', draft.description.trim())
       payload.set('price', String(price))
       payload.set('cost_price', String(Number(draft.costPrice) || 0))
+      payload.set('store_payout', String(Number(draft.costPrice) || 0))
       payload.set('discount', String(Number(draft.discount) || 0))
       payload.set('currency', draft.currency)
       payload.set('isAvailable', draft.isAvailable ? '1' : '0')
@@ -1749,7 +1750,7 @@ function ProductEditor({
                   }
                 />
               </Field>
-              <Field label='التكلفة'>
+              <Field label='مستحق المحل / التكلفة'>
                 <Input
                   type='number'
                   min='0'
@@ -1762,6 +1763,11 @@ function ProductEditor({
                     }))
                   }
                 />
+                {Number(draft.price) > 0 && Number(draft.costPrice) >= 0 && (
+                  <p className='text-[11px] text-emerald-700 dark:text-emerald-300'>
+                    الفرق المتوقع لنالش: {(Number(draft.price) - Number(draft.costPrice)).toLocaleString('ar-YE')} {draft.currency}
+                  </p>
+                )}
               </Field>
               <Field label='نسبة الخصم (%)'>
                 <Input

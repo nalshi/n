@@ -52,6 +52,7 @@ import {
   fetchCashDesks,
   fetchPayments,
   formatMinorUnits,
+  localDateString,
   recordTransfer,
   reversePayment,
   type PaymentItem,
@@ -84,16 +85,12 @@ export function BanksView() {
   const [sourceAccountId, setSourceAccountId] = useState('')
   const [destAccountId, setDestAccountId] = useState('')
   const [transferAmount, setTransferAmount] = useState('')
-  const [transferDate, setTransferDate] = useState(() =>
-    new Date().toISOString().slice(0, 10)
-  )
+  const [transferDate, setTransferDate] = useState(() => localDateString())
   const [transferDesc, setTransferDesc] = useState('')
 
   // Form states - Bank Payment / Receipt
   const [payNumber, setPayNumber] = useState('')
-  const [payDate, setPayDate] = useState(() =>
-    new Date().toISOString().slice(0, 10)
-  )
+  const [payDate, setPayDate] = useState(() => localDateString())
   const [payAmount, setPayAmount] = useState('')
   const [payDesc, setPayDesc] = useState('')
   const [payBeneficiary, setPayBeneficiary] = useState('')

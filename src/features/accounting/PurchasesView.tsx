@@ -44,6 +44,7 @@ import {
   fetchContacts,
   fetchPurchases,
   formatMinorUnits,
+  localDateString,
   postPurchase,
   reversePurchase,
   settlePurchase,
@@ -65,9 +66,7 @@ export function PurchasesView() {
   const [reverseReason, setReverseReason] = useState('')
   const [isSettleOpen, setIsSettleOpen] = useState(false)
   const [settleAmount, setSettleAmount] = useState('')
-  const [settleDate, setSettleDate] = useState(() =>
-    new Date().toISOString().slice(0, 10)
-  )
+  const [settleDate, setSettleDate] = useState(localDateString)
   const [settleAccountId, setSettleAccountId] = useState('default')
   const [settleNotes, setSettleNotes] = useState('')
 
@@ -77,9 +76,7 @@ export function PurchasesView() {
   )
   const [supplierName, setSupplierName] = useState('')
   const [supplierId, setSupplierId] = useState('none')
-  const [invoiceDate, setInvoiceDate] = useState(() =>
-    new Date().toISOString().slice(0, 10)
-  )
+  const [invoiceDate, setInvoiceDate] = useState(localDateString)
   const [dueDate, setDueDate] = useState('')
   const [paymentType, setPaymentType] = useState<'cash' | 'credit' | 'bank'>(
     'credit'

@@ -45,6 +45,7 @@ import {
   fetchJournalEntry,
   fetchPeriods,
   formatMinorUnits,
+  localDateString,
   postJournalEntry,
   reverseJournalEntry,
 } from './accounting-data'
@@ -71,9 +72,7 @@ export function JournalEntriesView() {
   const [reverseReason, setReverseReason] = useState('')
 
   // Create Form State
-  const [entryDate, setEntryDate] = useState(
-    new Date().toISOString().slice(0, 10)
-  )
+  const [entryDate, setEntryDate] = useState(localDateString)
   const [description, setDescription] = useState('')
   const [periodId, setPeriodId] = useState('')
   const [postImmediately, setPostImmediately] = useState(true)
@@ -974,7 +973,7 @@ export function JournalEntriesView() {
               disabled={!reverseReason.trim() || reverseMutation.isPending}
               onClick={() => {
                 if (journalDetailsQuery.data) {
-                  const today = new Date().toISOString().slice(0, 10)
+                  const today = localDateString()
                   const openPeriod =
                     periods.find(
                       (p) => today >= p.start_date && today <= p.end_date

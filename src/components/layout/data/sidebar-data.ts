@@ -95,6 +95,46 @@ export const sidebarData: SidebarData = {
       ],
     },
     {
+      title: 'التحصيل النقدي والتسويات',
+      items: [
+        {
+          title: 'لوحة التقارير والتنبيهات',
+          url: '/collections',
+          icon: BarChart3,
+        },
+        {
+          title: 'الطلبات ودورة التحصيل',
+          url: '/collections?tab=orders',
+          icon: ShoppingBag,
+        },
+        {
+          title: 'التحصيل النقدي',
+          url: '/collections?tab=cash-collection',
+          icon: Wallet,
+        },
+        {
+          title: 'الحساب المالي للمحلات',
+          url: '/collections?tab=store-accounts',
+          icon: Store,
+        },
+        {
+          title: 'التسويات المالية',
+          url: '/collections?tab=settlements',
+          icon: Receipt,
+        },
+        {
+          title: 'تسعير وحقوق المنتجات',
+          url: '/collections?tab=products-terms',
+          icon: Scale,
+        },
+        {
+          title: 'المرتجعات وسجل التدقيق',
+          url: '/collections?tab=audit',
+          icon: History,
+        },
+      ],
+    },
+    {
       title: 'الشؤون المالية والمحاسبية',
       items: [
         {

@@ -6,6 +6,8 @@ import {
   fetchFiscalYears,
   fiscalYearDates,
   formatMinorUnits,
+  localDateString,
+  minorUnitsToDecimalString,
   parseAccountingSettings,
   summarizeAccountingOverview,
 } from './accounting-data'
@@ -26,6 +28,10 @@ describe('accounting data helpers', () => {
       start_date: '2025-07-01',
       end_date: '2026-06-30',
     })
+  })
+
+  it('formats accounting dates in the local calendar instead of UTC', () => {
+    expect(localDateString(new Date(2026, 10, 27, 0, 15))).toBe('2026-11-27')
   })
 
   it('converts money to minor units using the currency precision', () => {
@@ -74,6 +80,16 @@ describe('accounting data helpers', () => {
     expect(formatMinorUnits(12, 'JPY')).toContain('١٢')
   })
 
+  it('exports minor units as exact spreadsheet-friendly major-unit values', () => {
+    expect(minorUnitsToDecimalString(1234, 'USD')).toBe('12.34')
+    expect(minorUnitsToDecimalString(-5, 'USD')).toBe('-0.05')
+    expect(minorUnitsToDecimalString(12, 'JPY')).toBe('12')
+    expect(minorUnitsToDecimalString(12345, 'KWD')).toBe('12.345')
+    expect(() =>
+      minorUnitsToDecimalString(Number.MAX_SAFE_INTEGER + 1)
+    ).toThrow('المبلغ المخزن غير صالح.')
+  })
+
   it('summarizes the accounting readiness state from actual records', () => {
     const summary = summarizeAccountingOverview({
       settings: {
@@ -83,7 +99,11 @@ describe('accounting data helpers', () => {
       },
       accounts: [{ id: 'a1' }, { id: 'a2' }],
       periods: [{ status: 'open' }, { status: 'open' }, { status: 'closed' }],
-      journals: [{ status: 'draft' }, { status: 'posted' }, { status: 'posted' }],
+      journals: [
+        { status: 'draft' },
+        { status: 'posted' },
+        { status: 'posted' },
+      ],
     })
 
     expect(summary).toMatchObject({
@@ -253,4 +273,3 @@ describe('accounting data helpers', () => {
     )
   })
 })
-

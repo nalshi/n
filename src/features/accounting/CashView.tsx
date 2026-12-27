@@ -50,6 +50,7 @@ import {
   fetchCashDesks,
   fetchPayments,
   formatMinorUnits,
+  localDateString,
   recordTransfer,
   reversePayment,
   type PaymentItem,
@@ -79,9 +80,7 @@ export function CashView() {
 
   // Form states - Payment (Receipt / Voucher)
   const [paymentNumber, setPaymentNumber] = useState('')
-  const [paymentDate, setPaymentDate] = useState(() =>
-    new Date().toISOString().slice(0, 10)
-  )
+  const [paymentDate, setPaymentDate] = useState(() => localDateString())
   const [paymentAmount, setPaymentAmount] = useState('')
   const [paymentDescription, setPaymentDescription] = useState('')
   const [paymentBeneficiary, setPaymentBeneficiary] = useState('')
@@ -91,9 +90,7 @@ export function CashView() {
   const [sourceAccountId, setSourceAccountId] = useState('')
   const [destAccountId, setDestAccountId] = useState('')
   const [transferAmount, setTransferAmount] = useState('')
-  const [transferDate, setTransferDate] = useState(() =>
-    new Date().toISOString().slice(0, 10)
-  )
+  const [transferDate, setTransferDate] = useState(() => localDateString())
   const [transferDesc, setTransferDesc] = useState('')
 
   const settingsQuery = useQuery({
@@ -216,7 +213,7 @@ export function CashView() {
 
   function resetPaymentForm() {
     setPaymentNumber('')
-    setPaymentDate(new Date().toISOString().slice(0, 10))
+    setPaymentDate(localDateString())
     setPaymentAmount('')
     setPaymentDescription('')
     setPaymentBeneficiary('')
@@ -227,7 +224,7 @@ export function CashView() {
     setSourceAccountId('')
     setDestAccountId('')
     setTransferAmount('')
-    setTransferDate(new Date().toISOString().slice(0, 10))
+    setTransferDate(localDateString())
     setTransferDesc('')
   }
 

@@ -12,13 +12,13 @@ import {
   fetchAccountingSettings,
   fetchTrialBalance,
   formatMinorUnits,
+  localDateString,
+  minorUnitsToDecimalString,
 } from './accounting-data'
 
 export function TrialBalanceView() {
   const merchantId = useMerchantIdentity()
-  const [asOfDate, setAsOfDate] = useState(
-    new Date().toISOString().slice(0, 10)
-  )
+  const [asOfDate, setAsOfDate] = useState(localDateString)
 
   const settingsQuery = useQuery({
     queryKey: [...accountingQueryKeys(merchantId || ''), 'settings'],
@@ -54,7 +54,7 @@ export function TrialBalanceView() {
   }
 
   const handleExportCsv = () => {
-    if (!tb) return
+    if (!tb || !currency) return
     const rows = [
       [
         'رمز الحساب',
@@ -73,10 +73,10 @@ export function TrialBalanceView() {
         `"${a.name.replace(/"/g, '""')}"`,
         a.account_type,
         a.normal_balance,
-        String(a.total_debit),
-        String(a.total_credit),
-        String(a.ending_debit),
-        String(a.ending_credit),
+        minorUnitsToDecimalString(a.total_debit, currency),
+        minorUnitsToDecimalString(a.total_credit, currency),
+        minorUnitsToDecimalString(a.ending_debit, currency),
+        minorUnitsToDecimalString(a.ending_credit, currency),
       ])
     }
     rows.push([
@@ -84,15 +84,15 @@ export function TrialBalanceView() {
       '-',
       '-',
       '-',
-      String(tb.grand_total_debit),
-      String(tb.grand_total_credit),
-      String(tb.grand_ending_debit),
-      String(tb.grand_ending_credit),
+      minorUnitsToDecimalString(tb.grand_total_debit, currency),
+      minorUnitsToDecimalString(tb.grand_total_credit, currency),
+      minorUnitsToDecimalString(tb.grand_ending_debit, currency),
+      minorUnitsToDecimalString(tb.grand_ending_credit, currency),
     ])
     const csvContent =
       'data:text/csv;charset=utf-8,\uFEFF' +
       rows.map((e) => e.join(',')).join('\n')
-    const encodedUri = encodeURI(csvContent)
+    const encodedUri = encodeURIComponent(csvContent)
     const link = document.createElement('a')
     link.setAttribute('href', encodedUri)
     link.setAttribute('download', `trial_balance_${asOfDate}.csv`)
@@ -129,7 +129,7 @@ export function TrialBalanceView() {
             size='sm'
             onClick={handleExportCsv}
             className='gap-1.5'
-            disabled={!tb}
+            disabled={!tb || !currency}
           >
             <Download className='size-4' />
             <span>تصدير CSV</span>

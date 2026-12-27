@@ -48,6 +48,7 @@ import {
   fetchAccountingSettings,
   fetchExpenses,
   formatMinorUnits,
+  localDateString,
   postExpense,
   reverseExpense,
   type ExpenseItem,
@@ -78,9 +79,7 @@ export function ExpensesView() {
 
   // Form states - Create Expense
   const [expenseNumber, setExpenseNumber] = useState('')
-  const [expenseDate, setExpenseDate] = useState(() =>
-    new Date().toISOString().slice(0, 10)
-  )
+  const [expenseDate, setExpenseDate] = useState(() => localDateString())
   const [category, setCategory] = useState('operational')
   const [description, setDescription] = useState('')
   const [amount, setAmount] = useState('')
@@ -195,7 +194,7 @@ export function ExpensesView() {
 
   function resetForm() {
     setExpenseNumber('')
-    setExpenseDate(new Date().toISOString().slice(0, 10))
+    setExpenseDate(localDateString())
     setCategory('operational')
     setDescription('')
     setAmount('')

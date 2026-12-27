@@ -44,6 +44,7 @@ import {
   fetchContacts,
   fetchSalesInvoices,
   formatMinorUnits,
+  localDateString,
   postSalesOrder,
   reverseSalesOrder,
   type SalesInvoiceItem,
@@ -65,12 +66,10 @@ export function SalesView() {
   )
   const [customerName, setCustomerName] = useState('')
   const [customerId, setCustomerId] = useState('none')
-  const [orderDate, setOrderDate] = useState(() =>
-    new Date().toISOString().slice(0, 10)
-  )
-  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'credit' | 'bank'>(
-    'cash'
-  )
+  const [orderDate, setOrderDate] = useState(localDateString)
+  const [paymentMethod, setPaymentMethod] = useState<
+    'cash' | 'credit' | 'bank'
+  >('cash')
   const [totalAmount, setTotalAmount] = useState('')
   const [taxAmount, setTaxAmount] = useState('0')
   const [cogsAmount, setCogsAmount] = useState('')

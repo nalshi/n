@@ -48,6 +48,7 @@ import {
   fetchInventoryMovements,
   fetchInventoryValuation,
   formatMinorUnits,
+  localDateString,
   recordInventoryAdjustment,
 } from './accounting-data'
 
@@ -75,9 +76,7 @@ export function InventoryView() {
   const [adjProductId, setAdjProductId] = useState('general')
   const [adjAmount, setAdjAmount] = useState('')
   const [adjReason, setAdjReason] = useState('')
-  const [adjDate, setAdjDate] = useState(() =>
-    new Date().toISOString().slice(0, 10)
-  )
+  const [adjDate, setAdjDate] = useState(localDateString)
   const [adjNumber, setAdjNumber] = useState('')
 
   const settingsQuery = useQuery({

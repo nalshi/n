@@ -116,7 +116,7 @@ export function DashboardView({
 
   const arAccounts =
     tb?.accounts.filter(
-      (a) => a.is_postable !== false && ['1130', '1200'].includes(a.account_code)
+      (a) => a.is_postable !== false && a.account_code === '1130'
     ) || []
   const totalAR = arAccounts.reduce(
     (sum, a) => sum + (a.ending_debit - a.ending_credit),

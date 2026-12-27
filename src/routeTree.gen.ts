@@ -18,6 +18,7 @@ import { Route as AuthenticatedProductsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedProductCatalogRouteImport } from './routes/_authenticated/product-catalog'
 import { Route as AuthenticatedPreviousOrdersRouteImport } from './routes/_authenticated/previous-orders'
 import { Route as AuthenticatedOrdersRouteImport } from './routes/_authenticated/orders'
+import { Route as AuthenticatedCollectionsRouteImport } from './routes/_authenticated/collections'
 import { Route as AuthenticatedAccountingRouteImport } from './routes/_authenticated/accounting'
 import { Route as errors503RouteImport } from './routes/(errors)/503'
 import { Route as errors500RouteImport } from './routes/(errors)/500'
@@ -91,6 +92,12 @@ const AuthenticatedOrdersRoute = AuthenticatedOrdersRouteImport.update({
   path: '/orders',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedCollectionsRoute =
+  AuthenticatedCollectionsRouteImport.update({
+    id: '/collections',
+    path: '/collections',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAccountingRoute = AuthenticatedAccountingRouteImport.update({
   id: '/accounting',
   path: '/accounting',
@@ -240,6 +247,7 @@ export interface FileRoutesByFullPath {
   '/500': typeof errors500Route
   '/503': typeof errors503Route
   '/accounting': typeof AuthenticatedAccountingRoute
+  '/collections': typeof AuthenticatedCollectionsRoute
   '/orders': typeof AuthenticatedOrdersRoute
   '/previous-orders': typeof AuthenticatedPreviousOrdersRoute
   '/product-catalog': typeof AuthenticatedProductCatalogRoute
@@ -273,6 +281,7 @@ export interface FileRoutesByTo {
   '/500': typeof errors500Route
   '/503': typeof errors503Route
   '/accounting': typeof AuthenticatedAccountingRoute
+  '/collections': typeof AuthenticatedCollectionsRoute
   '/orders': typeof AuthenticatedOrdersRoute
   '/previous-orders': typeof AuthenticatedPreviousOrdersRoute
   '/product-catalog': typeof AuthenticatedProductCatalogRoute
@@ -310,6 +319,7 @@ export interface FileRoutesById {
   '/(errors)/500': typeof errors500Route
   '/(errors)/503': typeof errors503Route
   '/_authenticated/accounting': typeof AuthenticatedAccountingRoute
+  '/_authenticated/collections': typeof AuthenticatedCollectionsRoute
   '/_authenticated/orders': typeof AuthenticatedOrdersRoute
   '/_authenticated/previous-orders': typeof AuthenticatedPreviousOrdersRoute
   '/_authenticated/product-catalog': typeof AuthenticatedProductCatalogRoute
@@ -348,6 +358,7 @@ export interface FileRouteTypes {
     | '/500'
     | '/503'
     | '/accounting'
+    | '/collections'
     | '/orders'
     | '/previous-orders'
     | '/product-catalog'
@@ -381,6 +392,7 @@ export interface FileRouteTypes {
     | '/500'
     | '/503'
     | '/accounting'
+    | '/collections'
     | '/orders'
     | '/previous-orders'
     | '/product-catalog'
@@ -417,6 +429,7 @@ export interface FileRouteTypes {
     | '/(errors)/500'
     | '/(errors)/503'
     | '/_authenticated/accounting'
+    | '/_authenticated/collections'
     | '/_authenticated/orders'
     | '/_authenticated/previous-orders'
     | '/_authenticated/product-catalog'
@@ -519,6 +532,13 @@ declare module '@tanstack/react-router' {
       path: '/orders'
       fullPath: '/orders'
       preLoaderRoute: typeof AuthenticatedOrdersRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/collections': {
+      id: '/_authenticated/collections'
+      path: '/collections'
+      fullPath: '/collections'
+      preLoaderRoute: typeof AuthenticatedCollectionsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/accounting': {
@@ -725,6 +745,7 @@ const AuthenticatedSettingsRouteRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedSettingsRouteRoute: typeof AuthenticatedSettingsRouteRouteWithChildren
   AuthenticatedAccountingRoute: typeof AuthenticatedAccountingRoute
+  AuthenticatedCollectionsRoute: typeof AuthenticatedCollectionsRoute
   AuthenticatedOrdersRoute: typeof AuthenticatedOrdersRoute
   AuthenticatedPreviousOrdersRoute: typeof AuthenticatedPreviousOrdersRoute
   AuthenticatedProductCatalogRoute: typeof AuthenticatedProductCatalogRoute
@@ -743,6 +764,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSettingsRouteRoute: AuthenticatedSettingsRouteRouteWithChildren,
   AuthenticatedAccountingRoute: AuthenticatedAccountingRoute,
+  AuthenticatedCollectionsRoute: AuthenticatedCollectionsRoute,
   AuthenticatedOrdersRoute: AuthenticatedOrdersRoute,
   AuthenticatedPreviousOrdersRoute: AuthenticatedPreviousOrdersRoute,
   AuthenticatedProductCatalogRoute: AuthenticatedProductCatalogRoute,

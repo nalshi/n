@@ -44,6 +44,7 @@ import {
   fetchProfitLoss,
   fetchTaxReport,
   formatMinorUnits as formatAmountInMinorUnits,
+  localDateString,
 } from './accounting-data'
 
 type ReportType =
@@ -71,12 +72,8 @@ export function ReportsView() {
     const d = new Date()
     return `${d.getFullYear()}-01-01`
   })
-  const [endDate, setEndDate] = useState(() =>
-    new Date().toISOString().slice(0, 10)
-  )
-  const [asOfDate, setAsOfDate] = useState(() =>
-    new Date().toISOString().slice(0, 10)
-  )
+  const [endDate, setEndDate] = useState(localDateString)
+  const [asOfDate, setAsOfDate] = useState(localDateString)
 
   // Aging sub-type
   const [agingType, setAgingType] = useState<'customer' | 'supplier'>(

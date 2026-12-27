@@ -122,6 +122,13 @@ export type AccountingAuditEvent = {
 export const accountingQueryKeys = (merchantId: string) =>
   ['accounting', merchantId] as const
 
+export function localDateString(date = new Date()) {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
 function asRecord(value: unknown, label: string): ApiRecord {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new Error(`صيغة ${label} غير متوقعة.`)
@@ -599,6 +606,24 @@ export function amountToMinorUnits(amount: string, currency = 'YER') {
     throw new Error('المبلغ خارج النطاق المسموح.')
   }
   return Number(minorUnits)
+}
+
+export function minorUnitsToDecimalString(amount: number, currency = 'YER') {
+  if (!Number.isSafeInteger(amount)) {
+    throw new Error('المبلغ المخزن غير صالح.')
+  }
+  const fractionDigits = currencyFractionDigits(currency)
+  const factor = 10n ** BigInt(fractionDigits)
+  const absoluteAmount = BigInt(Math.abs(amount))
+  const wholeUnits = absoluteAmount / factor
+  if (fractionDigits === 0) {
+    return `${amount < 0 ? '-' : ''}${wholeUnits}`
+  }
+  const fractionalUnits = String(absoluteAmount % factor).padStart(
+    fractionDigits,
+    '0'
+  )
+  return `${amount < 0 ? '-' : ''}${wholeUnits}.${fractionalUnits}`
 }
 
 export function formatMinorUnits(

@@ -21,6 +21,8 @@ import {
   fetchAccounts,
   fetchGeneralLedger,
   formatMinorUnits,
+  localDateString,
+  minorUnitsToDecimalString,
 } from './accounting-data'
 
 export function GeneralLedgerView() {
@@ -29,7 +31,7 @@ export function GeneralLedgerView() {
     const now = new Date()
     return `${now.getFullYear()}-01-01`
   })
-  const [endDate, setEndDate] = useState(new Date().toISOString().slice(0, 10))
+  const [endDate, setEndDate] = useState(localDateString())
   const [selectedAccountId, setSelectedAccountId] = useState<string>('all')
   const hasValidDateRange = startDate <= endDate
 
@@ -73,7 +75,7 @@ export function GeneralLedgerView() {
   }
 
   const handleExportCsv = () => {
-    if (!ledgerData) return
+    if (!ledgerData || !currency) return
     const rows = [
       [
         'رمز الحساب',
@@ -95,7 +97,7 @@ export function GeneralLedgerView() {
         '-',
         '-',
         '-',
-        String(acc.opening_balance),
+        minorUnitsToDecimalString(acc.opening_balance, currency),
       ])
       for (const ent of acc.entries) {
         rows.push([
@@ -104,9 +106,9 @@ export function GeneralLedgerView() {
           ent.entry_date,
           ent.journal_number,
           `"${(ent.description || '').replace(/"/g, '""')}"`,
-          String(ent.debit_minor_units),
-          String(ent.credit_minor_units),
-          String(ent.running_balance),
+          minorUnitsToDecimalString(ent.debit_minor_units, currency),
+          minorUnitsToDecimalString(ent.credit_minor_units, currency),
+          minorUnitsToDecimalString(ent.running_balance, currency),
         ])
       }
       rows.push([
@@ -115,15 +117,15 @@ export function GeneralLedgerView() {
         'رصيد ختامي',
         '-',
         '-',
-        String(acc.period_debit),
-        String(acc.period_credit),
-        String(acc.closing_balance),
+        minorUnitsToDecimalString(acc.period_debit, currency),
+        minorUnitsToDecimalString(acc.period_credit, currency),
+        minorUnitsToDecimalString(acc.closing_balance, currency),
       ])
     }
     const csvContent =
       'data:text/csv;charset=utf-8,\uFEFF' +
       rows.map((e) => e.join(',')).join('\n')
-    const encodedUri = encodeURI(csvContent)
+    const encodedUri = encodeURIComponent(csvContent)
     const link = document.createElement('a')
     link.setAttribute('href', encodedUri)
     link.setAttribute('download', `general_ledger_${startDate}_${endDate}.csv`)
@@ -159,6 +161,7 @@ export function GeneralLedgerView() {
             size='sm'
             onClick={handleExportCsv}
             className='gap-1.5'
+            disabled={!ledgerData || !currency}
           >
             <Download className='size-4' />
             <span>تصدير CSV</span>
