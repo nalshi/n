@@ -49,9 +49,9 @@ export function Toaster({ ...props }: ToasterProps) {
       }}
       style={
         {
-          '--normal-bg': 'var(--glass-bg-popover)',
+          '--normal-bg': 'var(--glass-bg-fallback)',
           '--normal-text': 'var(--popover-foreground)',
-          '--normal-border': 'var(--glass-border-outer)',
+          '--normal-border': 'var(--glass-border-strong)',
         } as React.CSSProperties
       }
       {...props}

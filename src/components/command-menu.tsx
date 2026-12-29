@@ -47,7 +47,7 @@ export function CommandMenu() {
                       }}
                     >
                       <div className='flex size-4 items-center justify-center'>
-                        <ArrowRight className='size-2 text-muted-foreground/80' />
+                        <ArrowRight className='size-3 text-muted-foreground/80 rtl:rotate-180' />
                       </div>
                       {navItem.title}
                     </CommandItem>
@@ -62,9 +62,9 @@ export function CommandMenu() {
                     }}
                   >
                     <div className='flex size-4 items-center justify-center'>
-                      <ArrowRight className='size-2 text-muted-foreground/80' />
+                      <ArrowRight className='size-3 text-muted-foreground/80 rtl:rotate-180' />
                     </div>
-                    {navItem.title} <ChevronRight /> {subItem.title}
+                    {navItem.title} <ChevronRight className='size-3.5 text-muted-foreground rtl:rotate-180' /> {subItem.title}
                   </CommandItem>
                 ))
               })}

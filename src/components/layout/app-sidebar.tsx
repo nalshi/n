@@ -20,15 +20,15 @@ export function AppSidebar({ inert = false }: { inert?: boolean }) {
       inert={inert}
       aria-hidden={inert}
     >
-      <SidebarHeader className='border-b border-[var(--glass-divider)] px-3 py-3 group-data-[collapsible=icon]:!px-1 sm:px-4'>
+      <SidebarHeader className='border-b border-[var(--glass-divider)] px-3.5 py-3 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-0'>
         <AppTitle />
       </SidebarHeader>
-      <SidebarContent className='px-2 py-3'>
+      <SidebarContent className='px-2 py-2.5 group-data-[collapsible=icon]:px-0'>
         {sidebarData.navGroups.map((props) => (
           <NavGroup key={props.title} {...props} />
         ))}
       </SidebarContent>
-      <SidebarFooter className='border-t border-[var(--glass-divider)] px-2 py-3'>
+      <SidebarFooter className='border-t border-[var(--glass-divider)] px-2.5 py-2.5 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-0'>
         <MerchantAccountSwitcher placement='sidebar' />
       </SidebarFooter>
       <SidebarRail />

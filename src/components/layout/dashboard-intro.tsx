@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { MerchantLogoSymbol } from '@/components/layout/merchant-logo-symbol'
 
-const MIN_INTRO_DURATION_MS = 650
+const MIN_INTRO_DURATION_MS = 260
 
 type DashboardIntroProps = {
   isReady: boolean
@@ -44,7 +44,7 @@ export function DashboardIntro({ isReady, onComplete }: DashboardIntroProps) {
     const startedAt = startedAtRef.current ?? performance.now()
     const readyDelay = Math.max(
       0,
-      (reducedMotion ? 180 : MIN_INTRO_DURATION_MS) -
+      (reducedMotion ? 60 : MIN_INTRO_DURATION_MS) -
         (performance.now() - startedAt)
     )
     const readyTimer = window.setTimeout(() => {
@@ -64,7 +64,7 @@ export function DashboardIntro({ isReady, onComplete }: DashboardIntroProps) {
         targetRect.bottom > 0 &&
         targetRect.left < window.innerWidth &&
         targetRect.top < window.innerHeight
-      let duration = reducedMotion ? 100 : 320
+      let duration = reducedMotion ? 80 : 220
 
       if (targetRect && targetIsVisible && !reducedMotion) {
         const sourceRect = mark.getBoundingClientRect()
@@ -77,17 +77,18 @@ export function DashboardIntro({ isReady, onComplete }: DashboardIntroProps) {
           targetRect.height / 2 -
           (sourceRect.top + sourceRect.height / 2)
         const scale = targetRect.width / sourceRect.width
-        duration = 320
+        duration = 220
         animation = mark.animate(
           [
-            { transform: 'translate3d(0, 0, 0) scale(1)' },
+            { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1 },
             {
               transform: `translate3d(${translateX}px, ${translateY}px, 0) scale(${scale})`,
+              opacity: 0.9,
             },
           ],
           {
             duration,
-            easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
             fill: 'forwards',
           }
         )

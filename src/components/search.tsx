@@ -14,7 +14,7 @@ export function Search({
       {...props}
       variant='outline'
       className={cn(
-        'glass-input group relative h-9 w-full min-w-0 flex-1 justify-start rounded-xl text-sm font-normal text-muted-foreground shadow-none hover:bg-[var(--glass-bg-tile-hover)] sm:h-10 sm:w-40 sm:pe-12 md:flex-none lg:w-52 xl:w-64',
+        'glass-input group relative h-9 w-full min-w-0 flex-1 justify-start rounded-xl text-sm font-normal text-muted-foreground shadow-none hover:bg-[var(--glass-bg-tile-hover)] sm:pe-12',
         className
       )}
       aria-keyshortcuts='Meta+K Control+K'

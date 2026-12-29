@@ -19,16 +19,16 @@
     @apply relative min-h-svh w-full overflow-x-clip bg-transparent text-foreground;
     font-family: var(--font-ibm-plex-sans-arabic);
     -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
   }
 
-  /* Ambient frosted mesh aura behind all glass panels (static & GPU-light) */
+  /* Ambient frosted mesh aura behind all glass panels (static & GPU-cached) */
   body::before {
     position: fixed;
     z-index: -1;
     inset: 0;
     pointer-events: none;
     contain: strict;
+    transform: translateZ(0);
     background-image:
       var(--glass-orb-1), var(--glass-orb-2), var(--glass-orb-3),
       var(--glass-orb-4), var(--glass-canvas-base);
@@ -71,24 +71,32 @@
     box-shadow: var(--nalsh-logo-shadow);
   }
 
-  /* ─── Reusable Glassmorphism Surface System (Lightweight & 60fps) ───────── */
+  /* Ensure native select options stay legible in light and dark modes */
+  select option {
+    background-color: var(--glass-bg-fallback);
+    color: var(--foreground);
+  }
+
+  /* ─── Reusable Glassmorphism Surface System (Fast 60/120fps on all devices) ─── */
+  /* Cards & sidebar sit over the soft aurora mesh, so luminous translucent gradients
+     achieve crisp frosted depth without expensive per-card backdrop-filter readbacks. */
   .glass-card {
+    isolation: isolate;
     border: 1px solid var(--glass-border-outer);
     background: var(--glass-bg);
     box-shadow: var(--glass-shadow), var(--glass-highlight);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
   }
 
   .glass-panel {
+    isolation: isolate;
     border: 1px solid var(--glass-border-outer);
     background: var(--glass-bg-panel);
     box-shadow: var(--glass-shadow), var(--glass-highlight);
-    -webkit-backdrop-filter: var(--glass-blur-heavy);
-    backdrop-filter: var(--glass-blur-heavy);
   }
 
+  /* Real live backdrop frost reserved strictly for the single sticky header bar */
   .glass-header {
+    isolation: isolate;
     border-color: var(--glass-border-outer);
     background: var(--glass-bg-header);
     box-shadow: var(--glass-shadow-sm), var(--glass-highlight-soft);
@@ -96,31 +104,30 @@
     backdrop-filter: var(--glass-blur-heavy);
   }
 
+  /* High-opacity crisp overlays stay ultra-legible with instant zero-jank opening */
   .glass-popover {
-    border: 1px solid var(--glass-border-outer);
+    isolation: isolate;
+    border: 1px solid var(--glass-border-strong);
     background: var(--glass-bg-popover);
     box-shadow: var(--glass-shadow-lg), var(--glass-highlight);
-    -webkit-backdrop-filter: var(--glass-blur-heavy);
-    backdrop-filter: var(--glass-blur-heavy);
   }
 
   .glass-drawer {
-    border-color: var(--glass-border-outer);
+    isolation: isolate;
+    border-color: var(--glass-border-strong);
     background: var(--glass-bg-drawer);
     box-shadow: var(--glass-shadow-lg), var(--glass-highlight);
-    -webkit-backdrop-filter: var(--glass-blur-heavy);
-    backdrop-filter: var(--glass-blur-heavy);
   }
 
-  /* Nested glass surfaces avoid extra backdrop-filter passes for smooth weak-device FPS */
+  /* Nested glass surfaces avoid extra compositing passes for smooth weak-device FPS */
   .glass-tile {
     border: 1px solid var(--glass-border-outer);
     background: var(--glass-bg-tile);
     box-shadow: var(--glass-shadow-sm), var(--glass-highlight-soft);
     transition:
-      background-color 140ms ease,
-      border-color 140ms ease,
-      transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+      background-color 120ms ease,
+      border-color 120ms ease,
+      transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .glass-tile:hover {
@@ -133,8 +140,8 @@
     background: var(--glass-bg-input);
     box-shadow: var(--glass-highlight-soft);
     transition:
-      background-color 140ms ease,
-      border-color 140ms ease;
+      background-color 120ms ease,
+      border-color 120ms ease;
   }
 
   .glass-input:focus,
@@ -150,10 +157,9 @@
     backdrop-filter: var(--glass-blur);
   }
 
+  /* Tinted scrim without full-viewport blur prevents modal open stutter on all GPUs */
   .glass-scrim {
     background: var(--glass-overlay-scrim);
-    -webkit-backdrop-filter: blur(4px);
-    backdrop-filter: blur(4px);
   }
 
   .glass-btn-primary {
@@ -229,8 +235,10 @@
     background-image:
       var(--glass-orb-1), var(--glass-orb-2), var(--glass-orb-3),
       var(--glass-orb-4), var(--glass-canvas-base);
+    transform: translateZ(0);
+    will-change: opacity;
     content: '';
-    transition: opacity 320ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .merchant-intro.is-arriving {
@@ -264,6 +272,7 @@
     background: var(--nalsh-logo-bg);
     box-shadow: var(--nalsh-logo-shadow);
     color: var(--nalsh-logo-fg);
+    will-change: transform, opacity;
   }
 
   .merchant-intro.is-arriving .merchant-intro-mark-path,
@@ -300,7 +309,7 @@
   }
 
   .merchant-dashboard-enter {
-    animation: merchant-dashboard-arrive 200ms cubic-bezier(0.16, 1, 0.3, 1)
+    animation: merchant-dashboard-arrive 150ms cubic-bezier(0.22, 1, 0.36, 1)
       both;
     transform-origin: top center;
   }
@@ -309,51 +318,57 @@
   .merchant-stat-icon,
   .merchant-action-icon {
     transition:
-      transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
-      color 180ms ease;
+      transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+      color 140ms ease;
   }
 
   [data-slot='sidebar-menu-button']:hover .merchant-nav-icon,
   [data-slot='sidebar-menu-button']:focus-visible .merchant-nav-icon {
-    transform: scale(1.08) rotate(-4deg);
+    transform: scale(1.06) rotate(-3deg);
   }
 
   [data-slot='sidebar-menu-button'][data-active='true'] {
     border: 1px solid var(--glass-border-outer);
     background: var(--glass-bg-active);
+    color: var(--foreground);
     box-shadow: var(--glass-highlight-soft);
   }
 
+  [data-slot='sidebar-menu-sub-button'][data-active='true'] {
+    background: var(--glass-bg-active);
+    color: var(--foreground);
+    font-weight: 600;
+  }
+
   [data-slot='sidebar-menu-button'][data-active='true'] .merchant-nav-icon {
+    color: var(--foreground);
     transform: scale(1.04);
   }
 
   .merchant-quick-action:hover .merchant-action-icon,
   .merchant-quick-action:focus-visible .merchant-action-icon {
-    transform: scale(1.08) rotate(-5deg);
+    transform: scale(1.06) rotate(-4deg);
   }
 
   .toaster [data-sonner-toast]:not([data-removed='true']) {
-    border: 1px solid var(--glass-border-outer);
+    border: 1px solid var(--glass-border-strong);
     border-radius: 1rem;
-    background-color: var(--glass-bg-popover);
+    background: var(--glass-bg-popover);
     color: var(--normal-text);
     box-shadow: var(--glass-shadow-lg), var(--glass-highlight);
-    -webkit-backdrop-filter: var(--glass-blur-heavy);
-    backdrop-filter: var(--glass-blur-heavy);
-    animation: merchant-toast-arrive 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: merchant-toast-arrive 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   .merchant-toast-icon-success {
-    animation: merchant-toast-success 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: merchant-toast-success 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   .merchant-toast-icon-error {
-    animation: merchant-toast-error 300ms ease-out both;
+    animation: merchant-toast-error 240ms ease-out both;
   }
 
   .merchant-toast-icon-info {
-    animation: merchant-toast-info 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: merchant-toast-info 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
     transform-origin: 50% 20%;
   }
 
@@ -378,30 +393,23 @@
   }
 }
 
-/* Low-power / mobile / touch optimization: keep crisp frosted translucent look without expensive scroll-layer blurs */
+/* Low-power / mobile / touch optimization: ultra-light blur only on the single top header bar */
 @media (max-width: 1023px), (hover: none) and (pointer: coarse) {
-  .glass-card,
-  .glass-scrim,
-  .accounting-page-header,
-  .accounting-navigation,
-  .merchant-operation-loader-mark {
+  .glass-pill {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+    background: color-mix(in srgb, var(--glass-bg-fallback) 92%, transparent);
   }
 
   .glass-card,
   .accounting-page-header,
   .accounting-navigation {
-    background: color-mix(in srgb, var(--glass-bg-fallback) 84%, transparent);
+    background: color-mix(in srgb, var(--glass-bg-fallback) 88%, transparent);
   }
 
-  .glass-header,
-  .glass-drawer,
-  .glass-popover,
-  .glass-pill,
-  .toaster [data-sonner-toast]:not([data-removed='true']) {
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
+  .glass-header {
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
   }
 }
 
@@ -470,20 +478,20 @@
   }
 
   .merchant-operation-loader {
-    animation: merchant-operation-loader-arrive 120ms ease-out 100ms both;
+    animation: merchant-operation-loader-arrive 100ms ease-out 80ms both;
   }
 
   .merchant-operation-loader-mark .merchant-intro-mark-path {
     stroke-dasharray: 180;
     stroke-dashoffset: 180;
     opacity: 0;
-    animation: merchant-intro-mark-cycle 640ms cubic-bezier(0.16, 1, 0.3, 1)
+    animation: merchant-intro-mark-cycle 520ms cubic-bezier(0.22, 1, 0.36, 1)
       infinite;
   }
 
   .merchant-operation-loader-mark .merchant-intro-mark-dot {
     opacity: 0;
-    animation: merchant-intro-dot-cycle 640ms cubic-bezier(0.16, 1, 0.3, 1)
+    animation: merchant-intro-dot-cycle 520ms cubic-bezier(0.22, 1, 0.36, 1)
       infinite;
   }
 
@@ -491,7 +499,7 @@
     stroke-dasharray: 180;
     stroke-dashoffset: 180;
     opacity: 0;
-    animation: merchant-intro-mark-cycle 780ms cubic-bezier(0.16, 1, 0.3, 1)
+    animation: merchant-intro-mark-cycle 560ms cubic-bezier(0.22, 1, 0.36, 1)
       infinite;
   }
 
@@ -506,7 +514,7 @@
 
   .merchant-intro-mark-dot {
     opacity: 0;
-    animation: merchant-intro-dot-cycle 780ms cubic-bezier(0.16, 1, 0.3, 1)
+    animation: merchant-intro-dot-cycle 560ms cubic-bezier(0.22, 1, 0.36, 1)
       infinite;
   }
 }
@@ -687,10 +695,10 @@
   overflow: hidden;
 }
 .CollapsibleContent[data-state='open'] {
-  animation: slideDown 300ms ease-out;
+  animation: slideDown 170ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .CollapsibleContent[data-state='closed'] {
-  animation: slideUp 300ms ease-out;
+  animation: slideUp 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes slideDown {
@@ -720,8 +728,6 @@
   background: var(--glass-bg-panel);
   padding: clamp(0.875rem, 2vw, 1.25rem);
   box-shadow: var(--glass-shadow), var(--glass-highlight);
-  -webkit-backdrop-filter: var(--glass-blur-heavy);
-  backdrop-filter: var(--glass-blur-heavy);
 }
 
 .accounting-status-grid {

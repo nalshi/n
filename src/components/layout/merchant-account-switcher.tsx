@@ -39,11 +39,7 @@ type MerchantAccountSwitcherProps = {
 export function MerchantAccountSwitcher({
   placement,
 }: MerchantAccountSwitcherProps) {
-  const {
-    isMobile,
-    setOpen: setSidebarOpen,
-    state: sidebarState,
-  } = useSidebar()
+  const { isMobile, state: sidebarState } = useSidebar()
   const [menuOpen, setMenuOpen] = useState(false)
   const [signOutOpen, setSignOutOpen] = useState(false)
   const user = useAuthStore((state) => state.auth.user)
@@ -89,15 +85,6 @@ export function MerchantAccountSwitcher({
 
   function handleMenuChange(open: boolean) {
     setMenuOpen(open)
-    if (placement !== 'sidebar' || isMobile) return
-
-    if (open) {
-      setSidebarOpen(true)
-      return
-    }
-
-    const sidebar = document.querySelector('[data-slot="sidebar-inner"]')
-    if (!sidebar?.matches(':hover')) setSidebarOpen(false)
   }
 
   const accountOptions = savedAccounts.map((account) => {
@@ -120,9 +107,15 @@ export function MerchantAccountSwitcher({
     <DropdownMenuContent
       data-sidebar-account-menu={placement === 'sidebar' ? '' : undefined}
       className='w-72 max-w-[calc(100vw-1rem)] rounded-xl'
-      side={placement === 'sidebar' && !isMobile ? 'right' : 'bottom'}
-      align={placement === 'sidebar' ? 'start' : 'end'}
-      sideOffset={6}
+      side={
+        placement === 'sidebar' && !isMobile
+          ? document.documentElement.dir === 'rtl'
+            ? 'left'
+            : 'right'
+          : 'bottom'
+      }
+      align={placement === 'sidebar' ? 'end' : 'end'}
+      sideOffset={8}
     >
       <DropdownMenuLabel className='font-normal'>
         <div className='grid min-w-0 gap-1 py-1'>
@@ -190,26 +183,24 @@ export function MerchantAccountSwitcher({
   return (
     <>
       {placement === 'sidebar' ? (
-        <SidebarMenu>
+        <SidebarMenu className='group-data-[collapsible=icon]:items-center'>
           <SidebarMenuItem>
             <DropdownMenu open={menuOpen} onOpenChange={handleMenuChange}>
               <DropdownMenuTrigger asChild>
                 <SidebarMenuButton
                   size='lg'
-                  className='w-full min-w-0 gap-3 px-2 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground'
+                  className='w-full min-w-0 gap-3 rounded-xl px-2 group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground'
                   tooltip={storeName}
                   aria-label={`الحساب الحالي: ${storeName}. تبديل الحساب`}
                 >
-                  <MerchantAvatar
-                    merchantId={accountId}
-                    token={activeToken}
-                    name={storeName}
-                    className={
-                      isCollapsed
-                        ? 'size-8 shrink-0'
-                        : 'size-9 shrink-0 rounded-lg'
-                    }
-                  />
+                  <span data-keep-collapsed='' className='inline-flex shrink-0'>
+                    <MerchantAvatar
+                      merchantId={accountId}
+                      token={activeToken}
+                      name={storeName}
+                      className='size-9 shrink-0 rounded-xl'
+                    />
+                  </span>
                   {!isCollapsed && (
                     <>
                       <span className='grid min-w-0 flex-1 gap-1 text-start leading-tight'>

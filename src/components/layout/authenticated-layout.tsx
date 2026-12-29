@@ -1,7 +1,6 @@
 import { useEffect } from 'react'
 import { Outlet } from '@tanstack/react-router'
-import { LoaderCircle, Wifi, WifiOff } from 'lucide-react'
-import { useRealtimeStore } from '@/stores/realtime-store'
+import { LoaderCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { LayoutProvider } from '@/context/layout-provider'
 import { SearchProvider } from '@/context/search-provider'
@@ -29,8 +28,6 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
   const merchantId = useMerchantIdentity()
   const dashboardQuery = useMerchantData(merchantId)
   useRealtimeSync(merchantId, dashboardQuery.cacheReady)
-  const realtimeStatus = useRealtimeStore((state) => state.status)
-  const realtimeDetail = useRealtimeStore((state) => state.detail)
   const dashboardInitialized = dashboardQuery.cacheReady
   const initializationError =
     dashboardQuery.error instanceof Error ? dashboardQuery.error.message : ''
@@ -62,7 +59,7 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
     <SearchProvider>
       <LayoutProvider>
         <SidebarProvider
-          defaultOpen={false}
+          defaultOpen={true}
           className='font-ibm-plex-sans-arabic'
         >
           <SkipToMain inert={introVisible} />
@@ -84,7 +81,7 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
 
               // If layout is fixed and sidebar is inset,
               // set the height to 100svh - spacing (total margins) to prevent overflow
-              'peer-data-[variant=inset]:has-data-[layout=fixed]:h-[calc(100svh-(var(--spacing)*4))]'
+              'peer-data-[variant=inset]:has-data-[layout=fixed]:h-svh'
             )}
           >
             {dashboardInitialized ? (
@@ -116,30 +113,6 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
               </div>
             )}
           </SidebarInset>
-          <div
-            role='status'
-            aria-live='polite'
-            aria-hidden={introVisible}
-            title={realtimeDetail || 'حالة اتصال لوحة التاجر'}
-            className='glass-pill fixed start-[max(0.75rem,env(safe-area-inset-left))] bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11px] font-medium sm:gap-2 sm:px-3 sm:py-2 sm:text-xs'
-          >
-            {realtimeStatus === 'connected' ? (
-              <Wifi className='size-3.5 text-emerald-600 sm:size-4 dark:text-emerald-400' />
-            ) : realtimeStatus === 'connecting' ? (
-              <LoaderCircle className='size-3.5 animate-spin text-amber-600 sm:size-4 dark:text-amber-400' />
-            ) : (
-              <WifiOff className='size-3.5 text-muted-foreground sm:size-4' />
-            )}
-            <span>
-              {realtimeStatus === 'connected'
-                ? 'متصل'
-                : realtimeStatus === 'connecting'
-                  ? 'جاري الاتصال'
-                  : realtimeStatus === 'offline'
-                    ? 'غير متصل'
-                    : 'إعادة الاتصال'}
-            </span>
-          </div>
         </SidebarProvider>
       </LayoutProvider>
     </SearchProvider>

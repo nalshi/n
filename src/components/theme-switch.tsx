@@ -27,7 +27,7 @@ export function ThemeSwitch() {
         <Button
           variant='ghost'
           size='icon'
-          className='size-9 shrink-0 rounded-xl sm:size-10'
+          className='size-9 shrink-0 rounded-xl border border-transparent hover:border-[var(--glass-border-outer)]'
           aria-label='تغيير مظهر الواجهة'
         >
           <Sun className='size-[1.2rem] scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90' />

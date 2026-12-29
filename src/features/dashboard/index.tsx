@@ -588,11 +588,11 @@ export function Dashboard() {
                         onClick={() => setSelectedOrder(order)}
                         className='glass-tile flex min-w-0 items-center gap-2 rounded-xl p-3 text-start focus-visible:outline-2 focus-visible:outline-ring'
                       >
-                        <span className='grid min-w-0 flex-1'>
-                          <bdi className='text-sm font-semibold'>
+                        <span className='grid min-w-0 flex-1 justify-items-start'>
+                          <bdi className='text-sm font-semibold' dir='ltr'>
                             #{order.id.slice(0, 8)}
                           </bdi>
-                          <span className='truncate text-xs text-muted-foreground'>
+                          <span className='max-w-full truncate text-xs text-muted-foreground'>
                             {order.customerName}
                           </span>
                         </span>

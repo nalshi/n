@@ -49,9 +49,9 @@ export function MerchantOrderNotificationBell({
         <Button
           variant='ghost'
           size='icon'
-          className={`relative size-10 shrink-0 rounded-lg transition-colors sm:size-11 ${
+          className={`relative size-9 shrink-0 rounded-xl border border-transparent transition-colors hover:border-[var(--glass-border-outer)] ${
             unreadCount
-              ? 'border border-amber-500/35 bg-amber-500/10 text-amber-700 shadow-sm hover:bg-amber-500/20 dark:text-amber-300'
+              ? 'border-amber-500/35 bg-amber-500/12 text-amber-700 hover:bg-amber-500/20 dark:text-amber-300'
               : ''
           }`}
           aria-label={

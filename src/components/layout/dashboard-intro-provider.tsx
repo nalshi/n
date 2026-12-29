@@ -3,7 +3,7 @@ import { DashboardIntro } from '@/components/layout/dashboard-intro'
 import { DashboardIntroContext } from '@/components/layout/dashboard-intro-context'
 import { MerchantOperationLoader } from '@/components/layout/merchant-operation-loader'
 
-const STARTUP_FALLBACK_MS = 1500
+const STARTUP_FALLBACK_MS = 900
 
 export function DashboardIntroProvider({
   children,

@@ -35,7 +35,7 @@ type NavUserProps = {
 }
 
 export function NavUser({ user }: NavUserProps) {
-  const { isMobile, setOpen: setSidebarOpen } = useSidebar()
+  const { isMobile } = useSidebar()
   const [menuOpen, setMenuOpen] = useState(false)
   const [open, setOpen] = useDialogState()
   const activeToken = getActiveMerchantToken()
@@ -59,24 +59,7 @@ export function NavUser({ user }: NavUserProps) {
     <>
       <SidebarMenu>
         <SidebarMenuItem>
-          <DropdownMenu
-            open={menuOpen}
-            onOpenChange={(nextOpen) => {
-              setMenuOpen(nextOpen)
-
-              if (isMobile) return
-
-              if (nextOpen) {
-                setSidebarOpen(true)
-                return
-              }
-
-              const sidebar = document.querySelector(
-                '[data-slot="sidebar-inner"]'
-              )
-              if (!sidebar?.matches(':hover')) setSidebarOpen(false)
-            }}
-          >
+          <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
             <DropdownMenuTrigger asChild>
               <SidebarMenuButton
                 size='lg'
@@ -98,9 +81,15 @@ export function NavUser({ user }: NavUserProps) {
             <DropdownMenuContent
               data-sidebar-account-menu=''
               className='w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg'
-              side={isMobile ? 'bottom' : 'right'}
+              side={
+                isMobile
+                  ? 'bottom'
+                  : document.documentElement.dir === 'rtl'
+                    ? 'left'
+                    : 'right'
+              }
               align='end'
-              sideOffset={4}
+              sideOffset={8}
             >
               <DropdownMenuLabel className='p-0 font-normal'>
                 <div className='flex items-center gap-2 px-1 py-1.5 text-start text-sm'>
