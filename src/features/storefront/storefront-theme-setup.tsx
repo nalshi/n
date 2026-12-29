@@ -138,7 +138,7 @@ export function StorefrontThemeSetup() {
       >
         <header className='flex flex-col gap-4 border-b border-[var(--glass-divider)] pb-5 sm:flex-row sm:items-end sm:justify-between'>
           <div className='max-w-2xl'>
-            <div className='mb-3 inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary backdrop-blur-xs'>
+            <div className='mb-3 inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary'>
               <Check className='size-3.5' aria-hidden='true' />
               اكتمل إنشاء الحساب
             </div>
@@ -178,7 +178,7 @@ export function StorefrontThemeSetup() {
                   type='button'
                   aria-pressed={mode === themeMode}
                   onClick={() => setMode(themeMode)}
-                  className={`inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+                  className={`inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-[color,background-color] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
                     mode === themeMode
                       ? 'glass-btn-primary bg-primary text-primary-foreground'
                       : 'text-muted-foreground hover:text-foreground'

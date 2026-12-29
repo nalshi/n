@@ -8,6 +8,7 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { Button } from '../ui/button'
+import { NalshBrandMark } from './merchant-logo-symbol'
 
 export function AppTitle() {
   const { setOpenMobile } = useSidebar()
@@ -25,19 +26,8 @@ export function AppTitle() {
               onClick={() => setOpenMobile(false)}
               aria-label='نالش - بوابة التاجر'
             >
-              <span className='flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg sm:size-10'>
-                <img
-                  src='/images/favicon_light.svg'
-                  alt=''
-                  className='size-full dark:hidden'
-                  aria-hidden='true'
-                />
-                <img
-                  src='/images/favicon.svg'
-                  alt=''
-                  className='hidden size-full dark:block'
-                  aria-hidden='true'
-                />
+              <span className='nalsh-logo-badge flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl p-2 sm:size-10'>
+                <NalshBrandMark className='size-full' />
               </span>
               <span className='grid min-w-0 flex-1 text-start text-sm leading-tight group-data-[collapsible=icon]:hidden'>
                 <span className='truncate font-bold'>نالش</span>

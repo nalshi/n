@@ -22,18 +22,18 @@
     text-rendering: optimizeLegibility;
   }
 
-  /* Ambient frosted mesh aura behind all glass panels */
+  /* Ambient frosted mesh aura behind all glass panels (static & GPU-light) */
   body::before {
     position: fixed;
     z-index: -1;
     inset: 0;
     pointer-events: none;
+    contain: strict;
     background-image:
       var(--glass-orb-1), var(--glass-orb-2), var(--glass-orb-3),
       var(--glass-orb-4), var(--glass-canvas-base);
     background-repeat: no-repeat;
     content: '';
-    transform: translateZ(0);
   }
 
   /* Override Radix scroll locking for sticky headers */
@@ -63,76 +63,78 @@
 }
 
 @layer components {
-  /* ─── Reusable Glassmorphism Surface System ─────────────────────────────── */
+  /* Theme-adaptive Nalsh logo badge (harmonizes cleanly in light & dark glass modes) */
+  .nalsh-logo-badge {
+    border: 1px solid var(--nalsh-logo-border);
+    background: var(--nalsh-logo-bg);
+    color: var(--nalsh-logo-fg);
+    box-shadow: var(--nalsh-logo-shadow);
+  }
+
+  /* ─── Reusable Glassmorphism Surface System (Lightweight & 60fps) ───────── */
   .glass-card {
     border: 1px solid var(--glass-border-outer);
     background: var(--glass-bg);
     box-shadow: var(--glass-shadow), var(--glass-highlight);
-    backdrop-filter: var(--glass-blur);
     -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
   }
 
   .glass-panel {
     border: 1px solid var(--glass-border-outer);
     background: var(--glass-bg-panel);
     box-shadow: var(--glass-shadow), var(--glass-highlight);
-    backdrop-filter: var(--glass-blur-heavy);
     -webkit-backdrop-filter: var(--glass-blur-heavy);
+    backdrop-filter: var(--glass-blur-heavy);
   }
 
   .glass-header {
     border-color: var(--glass-border-outer);
     background: var(--glass-bg-header);
     box-shadow: var(--glass-shadow-sm), var(--glass-highlight-soft);
-    backdrop-filter: var(--glass-blur-heavy);
     -webkit-backdrop-filter: var(--glass-blur-heavy);
+    backdrop-filter: var(--glass-blur-heavy);
   }
 
   .glass-popover {
     border: 1px solid var(--glass-border-outer);
     background: var(--glass-bg-popover);
     box-shadow: var(--glass-shadow-lg), var(--glass-highlight);
-    backdrop-filter: var(--glass-blur-heavy);
     -webkit-backdrop-filter: var(--glass-blur-heavy);
+    backdrop-filter: var(--glass-blur-heavy);
   }
 
   .glass-drawer {
     border-color: var(--glass-border-outer);
     background: var(--glass-bg-drawer);
     box-shadow: var(--glass-shadow-lg), var(--glass-highlight);
-    backdrop-filter: var(--glass-blur-heavy);
     -webkit-backdrop-filter: var(--glass-blur-heavy);
+    backdrop-filter: var(--glass-blur-heavy);
   }
 
+  /* Nested glass surfaces avoid extra backdrop-filter passes for smooth weak-device FPS */
   .glass-tile {
     border: 1px solid var(--glass-border-outer);
     background: var(--glass-bg-tile);
     box-shadow: var(--glass-shadow-sm), var(--glass-highlight-soft);
-    backdrop-filter: var(--glass-blur-subtle);
-    -webkit-backdrop-filter: var(--glass-blur-subtle);
     transition:
-      background-color 180ms ease,
-      border-color 180ms ease,
-      box-shadow 180ms ease,
-      transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+      background-color 140ms ease,
+      border-color 140ms ease,
+      transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .glass-tile:hover {
     border-color: color-mix(in srgb, var(--primary) 24%, var(--glass-border-outer));
     background: var(--glass-bg-tile-hover);
-    box-shadow: var(--glass-shadow), var(--glass-highlight);
   }
 
   .glass-input {
     border: 1px solid var(--glass-border-outer);
     background: var(--glass-bg-input);
     box-shadow: var(--glass-highlight-soft);
-    backdrop-filter: var(--glass-blur-subtle);
-    -webkit-backdrop-filter: var(--glass-blur-subtle);
     transition:
-      background-color 160ms ease,
-      border-color 160ms ease,
-      box-shadow 160ms ease;
+      background-color 140ms ease,
+      border-color 140ms ease;
   }
 
   .glass-input:focus,
@@ -144,28 +146,26 @@
     border: 1px solid var(--glass-border-outer);
     background: var(--glass-bg-pill);
     box-shadow: var(--glass-shadow-sm), var(--glass-highlight-soft);
-    backdrop-filter: var(--glass-blur);
     -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
   }
 
   .glass-scrim {
     background: var(--glass-overlay-scrim);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
   }
 
   .glass-btn-primary {
     box-shadow:
-      0 8px 22px -10px color-mix(in srgb, var(--primary) 65%, transparent),
-      inset 0 1px 0 color-mix(in srgb, white 28%, transparent);
+      0 8px 20px -10px color-mix(in srgb, var(--primary) 65%, transparent),
+      inset 0 1px 0 color-mix(in srgb, white 26%, transparent);
   }
 
   .glass-btn-outline {
     border: 1px solid var(--glass-border-outer);
     background: var(--glass-bg-tile);
     box-shadow: var(--glass-shadow-sm), var(--glass-highlight-soft);
-    backdrop-filter: var(--glass-blur-subtle);
-    -webkit-backdrop-filter: var(--glass-blur-subtle);
   }
 
   .glass-btn-outline:hover {
@@ -200,8 +200,6 @@
     display: grid;
     place-items: center;
     background: color-mix(in srgb, var(--glass-overlay-scrim) 45%, transparent);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
     color: var(--foreground);
     pointer-events: auto;
   }
@@ -212,12 +210,12 @@
     height: clamp(2.75rem, 10vw, 3.5rem);
     place-items: center;
     overflow: hidden;
-    border: 1px solid var(--glass-border-outer);
+    padding: 0.45rem;
+    border: 1px solid var(--nalsh-logo-border);
     border-radius: 1.15rem;
-    background: var(--glass-bg-popover);
-    box-shadow: var(--glass-shadow-lg), var(--glass-highlight);
-    backdrop-filter: var(--glass-blur-heavy);
-    -webkit-backdrop-filter: var(--glass-blur-heavy);
+    background: var(--nalsh-logo-bg);
+    box-shadow: var(--nalsh-logo-shadow);
+    color: var(--nalsh-logo-fg);
   }
 
   .merchant-operation-loader.is-document-hidden .merchant-intro-mark-path,
@@ -260,11 +258,12 @@
     height: clamp(2.75rem, 9vw, 3.75rem);
     place-items: center;
     overflow: hidden;
-    border: 1px solid var(--glass-border-outer);
+    padding: 0.55rem;
+    border: 1px solid var(--nalsh-logo-border);
     border-radius: 1.35rem;
-    background: var(--glass-bg-popover);
-    box-shadow: var(--glass-shadow), var(--glass-highlight);
-    color: var(--foreground);
+    background: var(--nalsh-logo-bg);
+    box-shadow: var(--nalsh-logo-shadow);
+    color: var(--nalsh-logo-fg);
   }
 
   .merchant-intro.is-arriving .merchant-intro-mark-path,
@@ -340,8 +339,8 @@
     background-color: var(--glass-bg-popover);
     color: var(--normal-text);
     box-shadow: var(--glass-shadow-lg), var(--glass-highlight);
-    backdrop-filter: var(--glass-blur-heavy);
     -webkit-backdrop-filter: var(--glass-blur-heavy);
+    backdrop-filter: var(--glass-blur-heavy);
     animation: merchant-toast-arrive 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
@@ -371,9 +370,38 @@
     .glass-input,
     .glass-pill,
     .glass-btn-outline,
+    .accounting-page-header,
+    .accounting-navigation,
     .toaster [data-sonner-toast]:not([data-removed='true']) {
       background: var(--glass-bg-fallback);
     }
+  }
+}
+
+/* Low-power / mobile / touch optimization: keep crisp frosted translucent look without expensive scroll-layer blurs */
+@media (max-width: 1023px), (hover: none) and (pointer: coarse) {
+  .glass-card,
+  .glass-scrim,
+  .accounting-page-header,
+  .accounting-navigation,
+  .merchant-operation-loader-mark {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .glass-card,
+  .accounting-page-header,
+  .accounting-navigation {
+    background: color-mix(in srgb, var(--glass-bg-fallback) 84%, transparent);
+  }
+
+  .glass-header,
+  .glass-drawer,
+  .glass-popover,
+  .glass-pill,
+  .toaster [data-sonner-toast]:not([data-removed='true']) {
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
   }
 }
 
@@ -392,8 +420,8 @@
   .accounting-navigation,
   .toaster [data-sonner-toast]:not([data-removed='true']) {
     background: var(--glass-bg-fallback) !important;
-    backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
   }
 }
 
@@ -692,8 +720,8 @@
   background: var(--glass-bg-panel);
   padding: clamp(0.875rem, 2vw, 1.25rem);
   box-shadow: var(--glass-shadow), var(--glass-highlight);
-  backdrop-filter: var(--glass-blur-heavy);
   -webkit-backdrop-filter: var(--glass-blur-heavy);
+  backdrop-filter: var(--glass-blur-heavy);
 }
 
 .accounting-status-grid {
@@ -741,8 +769,6 @@
   background: var(--glass-bg-panel);
   padding: 0.375rem;
   box-shadow: var(--glass-shadow-sm), var(--glass-highlight-soft);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
 }
 
 .accounting-mobile-select {

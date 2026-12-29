@@ -61,56 +61,63 @@
     rgba(139, 92, 246, 0) 72%
   );
 
-  --glass-bg: rgba(255, 255, 255, 0.64);
-  --glass-bg-panel: rgba(255, 255, 255, 0.68);
-  --glass-bg-header: rgba(255, 255, 255, 0.66);
-  --glass-bg-popover: rgba(255, 255, 255, 0.88);
-  --glass-bg-drawer: rgba(250, 252, 255, 0.9);
-  --glass-bg-tile: rgba(255, 255, 255, 0.56);
-  --glass-bg-tile-hover: rgba(255, 255, 255, 0.82);
-  --glass-bg-input: rgba(255, 255, 255, 0.62);
-  --glass-bg-input-focus: rgba(255, 255, 255, 0.88);
-  --glass-bg-pill: rgba(255, 255, 255, 0.72);
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-bg-panel: rgba(255, 255, 255, 0.76);
+  --glass-bg-header: rgba(255, 255, 255, 0.78);
+  --glass-bg-popover: rgba(255, 255, 255, 0.92);
+  --glass-bg-drawer: rgba(250, 252, 255, 0.94);
+  --glass-bg-tile: rgba(255, 255, 255, 0.62);
+  --glass-bg-tile-hover: rgba(255, 255, 255, 0.88);
+  --glass-bg-input: rgba(255, 255, 255, 0.72);
+  --glass-bg-input-focus: rgba(255, 255, 255, 0.94);
+  --glass-bg-pill: rgba(255, 255, 255, 0.82);
   --glass-bg-active: rgba(15, 23, 42, 0.08);
   --glass-bg-fallback: #f8fafd;
 
-  --glass-border: rgba(255, 255, 255, 0.76);
-  --glass-border-outer: rgba(15, 23, 42, 0.08);
-  --glass-border-strong: rgba(255, 255, 255, 0.92);
-  --glass-divider: rgba(15, 23, 42, 0.08);
+  --glass-border: rgba(255, 255, 255, 0.78);
+  --glass-border-outer: rgba(15, 23, 42, 0.085);
+  --glass-border-strong: rgba(255, 255, 255, 0.94);
+  --glass-divider: rgba(15, 23, 42, 0.085);
   --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.92);
-  --glass-highlight-soft: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  --glass-highlight-soft: inset 0 1px 0 rgba(255, 255, 255, 0.75);
 
-  --glass-shadow-sm:
-    0 2px 10px -4px rgba(15, 23, 42, 0.08),
-    0 1px 2px rgba(15, 23, 42, 0.04);
+  --glass-shadow-sm: 0 2px 8px -4px rgba(15, 23, 42, 0.08);
   --glass-shadow:
-    0 10px 30px -12px rgba(15, 23, 42, 0.12),
-    0 2px 8px -2px rgba(15, 23, 42, 0.05);
+    0 8px 24px -12px rgba(15, 23, 42, 0.12),
+    0 1px 3px rgba(15, 23, 42, 0.04);
   --glass-shadow-lg:
-    0 22px 54px -18px rgba(15, 23, 42, 0.2),
-    0 6px 18px -6px rgba(15, 23, 42, 0.08);
-  --glass-overlay-scrim: rgba(15, 23, 42, 0.28);
+    0 18px 42px -18px rgba(15, 23, 42, 0.2),
+    0 4px 12px -4px rgba(15, 23, 42, 0.07);
+  --glass-overlay-scrim: rgba(15, 23, 42, 0.32);
 
-  --glass-blur-subtle: blur(10px) saturate(145%);
-  --glass-blur: blur(18px) saturate(165%);
-  --glass-blur-heavy: blur(28px) saturate(185%);
+  /* Lightweight radii for crisp frost without heavy GPU cost */
+  --glass-blur-subtle: none;
+  --glass-blur: blur(10px) saturate(135%);
+  --glass-blur-heavy: blur(14px) saturate(145%);
+
+  /* Brand logo badge — Light */
+  --nalsh-logo-bg: linear-gradient(145deg, #1b2742 0%, #0f172a 100%);
+  --nalsh-logo-fg: #f8fafc;
+  --nalsh-logo-border: rgba(255, 255, 255, 0.16);
+  --nalsh-logo-shadow:
+    0 6px 16px -8px rgba(15, 23, 42, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
 .dark {
   --background: oklch(0.145 0.032 264);
   --foreground: oklch(0.975 0.006 247.858);
-  --card: oklch(0.205 0.032 262 / 58%);
+  --card: oklch(0.205 0.032 262 / 64%);
   --card-foreground: oklch(0.975 0.006 247.858);
-  --popover: oklch(0.21 0.034 262 / 84%);
+  --popover: oklch(0.21 0.034 262 / 88%);
   --popover-foreground: oklch(0.975 0.006 247.858);
   --primary: oklch(0.935 0.014 255.508);
   --primary-foreground: oklch(0.18 0.04 265.755);
-  --secondary: oklch(0.29 0.036 260 / 64%);
+  --secondary: oklch(0.29 0.036 260 / 68%);
   --secondary-foreground: oklch(0.975 0.006 247.858);
-  --muted: oklch(0.27 0.032 260 / 56%);
-  --muted-foreground: oklch(0.75 0.032 256.788);
-  --accent: oklch(0.32 0.042 260 / 58%);
+  --muted: oklch(0.27 0.032 260 / 60%);
+  --muted-foreground: oklch(0.76 0.032 256.788);
+  --accent: oklch(0.32 0.042 260 / 62%);
   --accent-foreground: oklch(0.984 0.003 247.858);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 12%);
@@ -122,7 +129,7 @@
   --chart-4: oklch(0.627 0.265 303.9);
   --chart-5: oklch(0.645 0.246 16.439);
 
-  --sidebar: oklch(0.185 0.034 262 / 60%);
+  --sidebar: oklch(0.185 0.034 262 / 66%);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
@@ -159,40 +166,51 @@
     rgba(139, 92, 246, 0) 72%
   );
 
-  --glass-bg: rgba(18, 25, 44, 0.56);
-  --glass-bg-panel: rgba(15, 22, 39, 0.62);
-  --glass-bg-header: rgba(15, 22, 39, 0.6);
-  --glass-bg-popover: rgba(18, 25, 44, 0.84);
-  --glass-bg-drawer: rgba(14, 20, 36, 0.88);
-  --glass-bg-tile: rgba(255, 255, 255, 0.045);
-  --glass-bg-tile-hover: rgba(255, 255, 255, 0.095);
-  --glass-bg-input: rgba(255, 255, 255, 0.055);
-  --glass-bg-input-focus: rgba(255, 255, 255, 0.095);
-  --glass-bg-pill: rgba(18, 25, 44, 0.72);
+  --glass-bg: rgba(18, 25, 44, 0.68);
+  --glass-bg-panel: rgba(15, 22, 39, 0.72);
+  --glass-bg-header: rgba(15, 22, 39, 0.74);
+  --glass-bg-popover: rgba(18, 25, 44, 0.9);
+  --glass-bg-drawer: rgba(14, 20, 36, 0.92);
+  --glass-bg-tile: rgba(255, 255, 255, 0.05);
+  --glass-bg-tile-hover: rgba(255, 255, 255, 0.1);
+  --glass-bg-input: rgba(255, 255, 255, 0.06);
+  --glass-bg-input-focus: rgba(255, 255, 255, 0.105);
+  --glass-bg-pill: rgba(18, 25, 44, 0.8);
   --glass-bg-active: rgba(255, 255, 255, 0.12);
   --glass-bg-fallback: #11182c;
 
-  --glass-border: rgba(255, 255, 255, 0.11);
-  --glass-border-outer: rgba(255, 255, 255, 0.09);
-  --glass-border-strong: rgba(255, 255, 255, 0.18);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-border-outer: rgba(255, 255, 255, 0.1);
+  --glass-border-strong: rgba(255, 255, 255, 0.2);
   --glass-divider: rgba(255, 255, 255, 0.09);
   --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.16);
   --glass-highlight-soft: inset 0 1px 0 rgba(255, 255, 255, 0.1);
 
-  --glass-shadow-sm:
-    0 2px 12px -4px rgba(0, 0, 0, 0.42),
-    0 1px 2px rgba(0, 0, 0, 0.28);
+  --glass-shadow-sm: 0 2px 10px -4px rgba(0, 0, 0, 0.42);
   --glass-shadow:
-    0 12px 34px -12px rgba(0, 0, 0, 0.52),
-    0 2px 10px -2px rgba(0, 0, 0, 0.34);
+    0 10px 26px -12px rgba(0, 0, 0, 0.5),
+    0 1px 4px rgba(0, 0, 0, 0.28);
   --glass-shadow-lg:
-    0 26px 60px -18px rgba(0, 0, 0, 0.68),
-    0 8px 22px -6px rgba(0, 0, 0, 0.42);
-  --glass-overlay-scrim: rgba(2, 6, 23, 0.56);
+    0 20px 48px -18px rgba(0, 0, 0, 0.66),
+    0 6px 16px -6px rgba(0, 0, 0, 0.4);
+  --glass-overlay-scrim: rgba(2, 6, 23, 0.6);
 
-  --glass-blur-subtle: blur(10px) saturate(140%);
-  --glass-blur: blur(18px) saturate(160%);
-  --glass-blur-heavy: blur(28px) saturate(180%);
+  /* Lightweight radii for crisp frost without heavy GPU cost */
+  --glass-blur-subtle: none;
+  --glass-blur: blur(10px) saturate(135%);
+  --glass-blur-heavy: blur(14px) saturate(145%);
+
+  /* Brand logo badge — Dark (matches midnight glass palette) */
+  --nalsh-logo-bg: linear-gradient(
+    145deg,
+    rgba(56, 189, 248, 0.24) 0%,
+    rgba(99, 102, 241, 0.28) 100%
+  );
+  --nalsh-logo-fg: #f1f6ff;
+  --nalsh-logo-border: rgba(148, 197, 255, 0.34);
+  --nalsh-logo-shadow:
+    0 8px 20px -10px rgba(56, 189, 248, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26);
 }
 
 @theme inline {

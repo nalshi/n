@@ -937,7 +937,7 @@ export function ReportsView() {
                 </Button>
               </CardHeader>
               <CardContent>
-                <div className='overflow-hidden rounded-lg border'>
+                <div className='overflow-x-auto rounded-xl border'>
                   <table className='w-full text-right text-sm'>
                     <tbody className='divide-y'>
                       <tr className='bg-muted/40 font-bold'>
@@ -1152,52 +1152,54 @@ export function ReportsView() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <table className='w-full overflow-hidden rounded-lg border text-right text-sm'>
-                    <tbody className='divide-y'>
-                      <tr>
-                        <td className='p-3 font-medium'>
-                          إجمالي المبيعات والخدمات الخاضعة لضريبة القيمة المضافة
-                        </td>
-                        <td className='p-3 text-left font-mono'>
-                          {formatMinorUnits(
-                            taxQuery.data.taxable_sales_minor_units
-                          )}
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className='p-3 font-medium'>
-                          ضريبة المبيعات المستحقة (ضريبة المخرجات)
-                        </td>
-                        <td className='p-3 text-left font-mono font-bold text-emerald-600'>
-                          {formatMinorUnits(
-                            taxQuery.data.output_tax_minor_units
-                          )}
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className='p-3 font-medium'>
-                          ضريبة المشتريات القابلة للخصم (ضريبة المدخلات)
-                        </td>
-                        <td className='p-3 text-left font-mono font-bold text-rose-600'>
-                          (
-                          {formatMinorUnits(
-                            taxQuery.data.input_tax_minor_units
-                          )}
-                          )
-                        </td>
-                      </tr>
-                      <tr className='bg-muted/70 text-base font-black'>
-                        <td className='p-4'>
-                          صافي الضريبة الواجبة السداد / (الاسترداد)
-                        </td>
-                        <td className='p-4 text-left font-mono'>
-                          {formatMinorUnits(
-                            taxQuery.data.net_tax_payable_minor_units
-                          )}
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
+                  <div className='overflow-x-auto rounded-xl border'>
+                    <table className='w-full text-right text-sm'>
+                      <tbody className='divide-y'>
+                        <tr>
+                          <td className='p-3 font-medium'>
+                            إجمالي المبيعات والخدمات الخاضعة لضريبة القيمة المضافة
+                          </td>
+                          <td className='p-3 text-left font-mono'>
+                            {formatMinorUnits(
+                              taxQuery.data.taxable_sales_minor_units
+                            )}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className='p-3 font-medium'>
+                            ضريبة المبيعات المستحقة (ضريبة المخرجات)
+                          </td>
+                          <td className='p-3 text-left font-mono font-bold text-emerald-600'>
+                            {formatMinorUnits(
+                              taxQuery.data.output_tax_minor_units
+                            )}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className='p-3 font-medium'>
+                            ضريبة المشتريات القابلة للخصم (ضريبة المدخلات)
+                          </td>
+                          <td className='p-3 text-left font-mono font-bold text-rose-600'>
+                            (
+                            {formatMinorUnits(
+                              taxQuery.data.input_tax_minor_units
+                            )}
+                            )
+                          </td>
+                        </tr>
+                        <tr className='bg-muted/70 text-base font-black'>
+                          <td className='p-4'>
+                            صافي الضريبة الواجبة السداد / (الاسترداد)
+                          </td>
+                          <td className='p-4 text-left font-mono'>
+                            {formatMinorUnits(
+                              taxQuery.data.net_tax_payable_minor_units
+                            )}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
                 </CardContent>
               </Card>
             </>

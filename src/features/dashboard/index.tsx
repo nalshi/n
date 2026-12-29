@@ -127,13 +127,13 @@ function StatCard({
       onClick={onClick}
       className='group min-w-0 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
     >
-      <Card className='h-full gap-0 py-0 transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-[var(--glass-border-strong)] group-hover:bg-[var(--glass-bg-tile-hover)]'>
+      <Card className='h-full gap-0 py-0 transition-[transform,background-color,border-color] duration-150 group-hover:-translate-y-0.5 group-hover:border-[var(--glass-border-strong)] group-hover:bg-[var(--glass-bg-tile-hover)]'>
         <CardHeader className='flex flex-row items-center justify-between gap-3 px-4 pt-4 pb-2 sm:px-5 sm:pt-5'>
           <CardTitle className='text-sm font-medium text-muted-foreground'>
             {title}
           </CardTitle>
           <span
-            className={`grid size-9 shrink-0 place-items-center rounded-xl backdrop-blur-xs ${
+            className={`grid size-9 shrink-0 place-items-center rounded-xl ${
               iconClassName || 'bg-primary/10 text-primary'
             }`}
           >
@@ -382,10 +382,10 @@ export function Dashboard() {
           <div className='merchant-dashboard-enter space-y-6'>
             <section
               aria-labelledby='order-attention-title'
-              className={`flex flex-col gap-4 rounded-2xl border p-4 shadow-[var(--glass-shadow-sm),var(--glass-highlight-soft)] backdrop-blur-md sm:flex-row sm:items-center sm:justify-between sm:p-5 ${
+              className={`flex flex-col gap-4 rounded-2xl border p-4 shadow-[var(--glass-shadow-sm),var(--glass-highlight-soft)] sm:flex-row sm:items-center sm:justify-between sm:p-5 ${
                 awaitingOrders
-                  ? 'border-amber-500/35 bg-amber-500/10'
-                  : 'border-emerald-500/30 bg-emerald-500/10'
+                  ? 'border-amber-500/35 bg-amber-500/12'
+                  : 'border-emerald-500/30 bg-emerald-500/12'
               }`}
             >
               <div className='flex min-w-0 items-center gap-3'>
@@ -684,7 +684,7 @@ export function Dashboard() {
               <select
                 value={deliveryOrderId}
                 onChange={(event) => setDeliveryOrderId(event.target.value)}
-                className='h-9 w-full rounded-md border border-input bg-background px-3 text-sm'
+                className='glass-input h-9 w-full rounded-xl px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40'
                 required
               >
                 {deliveryOrders.map((order) => (
@@ -750,9 +750,9 @@ function QuickAction({
     <Button
       variant='outline'
       onClick={onClick}
-      className='merchant-quick-action h-auto min-h-20 justify-start gap-3 rounded-lg p-4 text-start'
+      className='merchant-quick-action glass-tile h-auto min-h-20 justify-start gap-3 rounded-2xl p-4 text-start'
     >
-      <span className='grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary'>
+      <span className='grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary'>
         <Icon className='merchant-action-icon size-5' aria-hidden='true' />
       </span>
       <span className='grid flex-1 justify-items-start gap-1 whitespace-normal'>

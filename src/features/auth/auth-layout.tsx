@@ -3,6 +3,7 @@ import { Moon, Sun } from 'lucide-react'
 import { useTheme } from '@/context/theme-provider'
 import { Button } from '@/components/ui/button'
 import { useDashboardIntro } from '@/components/layout/dashboard-intro-context'
+import { NalshBrandMark } from '@/components/layout/merchant-logo-symbol'
 
 type AuthLayoutProps = {
   children: React.ReactNode
@@ -24,19 +25,8 @@ export function AuthLayout({ children }: AuthLayoutProps) {
       <div className='mx-auto flex min-h-svh w-full max-w-7xl flex-col px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8 lg:px-12'>
         <header className='flex min-h-14 items-center justify-between gap-4'>
           <div className='flex items-center gap-3'>
-            <span className='glass-btn-primary flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary p-1.5 sm:size-11'>
-              <img
-                src='/images/favicon_light.svg'
-                alt=''
-                className='size-full dark:hidden'
-                aria-hidden='true'
-              />
-              <img
-                src='/images/favicon.svg'
-                alt=''
-                className='hidden size-full dark:block'
-                aria-hidden='true'
-              />
+            <span className='nalsh-logo-badge flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl p-2 sm:size-11'>
+              <NalshBrandMark className='size-full' />
             </span>
             <div>
               <p className='text-lg leading-none font-black sm:text-xl'>نالش</p>

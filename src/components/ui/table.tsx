@@ -41,7 +41,7 @@ function TableFooter({ className, ...props }: React.ComponentProps<'tfoot'>) {
     <tfoot
       data-slot='table-footer'
       className={cn(
-        'border-t bg-muted/45 font-medium backdrop-blur-xs [&>tr]:last:border-b-0',
+        'border-t bg-muted/45 font-medium [&>tr]:last:border-b-0',
         className
       )}
       {...props}
