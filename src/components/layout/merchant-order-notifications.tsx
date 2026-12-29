@@ -192,7 +192,7 @@ export function MerchantOrderAnnouncement({
       role='status'
       aria-live='polite'
       dir='rtl'
-      className='fixed inset-x-3 top-16 z-[60] mx-auto flex w-auto max-w-xl items-center gap-3 rounded-xl border bg-background p-3 shadow-lg sm:top-20 sm:w-[min(32rem,calc(100vw-2rem))]'
+      className='glass-popover fixed inset-x-3 top-[max(4rem,calc(env(safe-area-inset-top)+3.75rem))] z-[60] mx-auto flex w-auto max-w-xl items-center gap-3 rounded-2xl p-3 sm:top-20 sm:w-[min(32rem,calc(100vw-2rem))]'
     >
       <span className='grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary'>
         <BellRing className='size-5' aria-hidden='true' />

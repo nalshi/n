@@ -19,12 +19,12 @@ export function AuthLayout({ children }: AuthLayoutProps) {
   return (
     <main
       dir='rtl'
-      className='relative isolate min-h-svh overflow-x-clip bg-muted/20 font-[Cairo]'
+      className='relative isolate min-h-svh w-full overflow-x-clip bg-transparent font-[Cairo]'
     >
-      <div className='mx-auto flex min-h-svh w-full max-w-7xl flex-col px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8 lg:px-12'>
+      <div className='mx-auto flex min-h-svh w-full max-w-7xl flex-col px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8 lg:px-12'>
         <header className='flex min-h-14 items-center justify-between gap-4'>
           <div className='flex items-center gap-3'>
-            <span className='flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary p-1.5 sm:size-11'>
+            <span className='glass-btn-primary flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary p-1.5 sm:size-11'>
               <img
                 src='/images/favicon_light.svg'
                 alt=''
@@ -54,7 +54,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
               type='button'
               variant='outline'
               size='icon'
-              className='size-10 rounded-xl bg-background'
+              className='size-10 rounded-xl'
               aria-label={
                 resolvedTheme === 'dark'
                   ? 'التبديل إلى الوضع الفاتح'

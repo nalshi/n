@@ -1,59 +1,135 @@
-import { Link } from '@tanstack/react-router'
-import { Clock3, Store, Wallet } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
-import { Main } from '@/components/layout/main'
-import {
-  MerchantPageHeading,
-  MerchantWorkspaceHeader,
-} from '@/components/layout/merchant-workspace'
+/* eslint-disable react-refresh/only-export-components */
+import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from '@tanstack/react-router'
+import { AccountingLayout } from './AccountingLayout'
+import { type AccountingTabId } from './accounting-tabs'
+import { DashboardView } from './DashboardView'
+import { AccountsView } from './AccountsView'
+import { JournalEntriesView } from './JournalEntriesView'
+import { GeneralLedgerView } from './GeneralLedgerView'
+import { TrialBalanceView } from './TrialBalanceView'
+import { SalesView } from './SalesView'
+import { PurchasesView } from './PurchasesView'
+import { CustomersView } from './CustomersView'
+import { SuppliersView } from './SuppliersView'
+import { CashView } from './CashView'
+import { BanksView } from './BanksView'
+import { InventoryView } from './InventoryView'
+import { ExpensesView } from './ExpensesView'
+import { ReportsView } from './ReportsView'
+import { SettingsView } from './SettingsView'
+
+function getInitialTab(): AccountingTabId {
+  if (typeof window === 'undefined') return 'dashboard'
+  const params = new URLSearchParams(window.location.search)
+  const tab = params.get('tab') as AccountingTabId | null
+  return isValidAccountingTab(tab) ? tab : 'dashboard'
+}
+
+function isValidAccountingTab(tab: string | null): tab is AccountingTabId {
+  if (!tab) return false
+  const validTabs: AccountingTabId[] = [
+    'dashboard',
+    'accounts',
+    'journal-entries',
+    'general-ledger',
+    'trial-balance',
+    'sales',
+    'purchases',
+    'customers',
+    'suppliers',
+    'cash',
+    'banks',
+    'inventory',
+    'expenses',
+    'reports',
+    'settings',
+  ]
+  return validTabs.includes(tab as AccountingTabId)
+}
 
 export function Accounting() {
-  return (
-    <>
-      <MerchantWorkspaceHeader />
-      <Main className='space-y-5 p-3 sm:p-5 lg:p-6'>
-        <MerchantPageHeading
-          section={{ title: 'الرئيسية', url: '/' }}
-          title='النظام المحاسبي'
-          description='تم إغلاق هذا القسم مؤقتًا وسيتم إتاحته قريبًا.'
-        />
+  const [activeTab, setActiveTab] = useState<AccountingTabId>(getInitialTab)
+  const locationHref = useLocation({ select: (location) => location.href })
+  const navigate = useNavigate()
 
-        <Card className='mx-auto max-w-xl border-dashed text-center'>
-          <CardHeader className='items-center gap-3 pb-3'>
-            <div className='grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary'>
-              <Clock3 className='size-7' />
-            </div>
-            <span className='inline-flex rounded-full bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300'>
-              قريبًا
-            </span>
-            <CardTitle className='text-2xl'>خيار المحاسبة مغلق حاليًا</CardTitle>
-            <CardDescription className='max-w-md leading-6'>
-              نعمل حاليًا على استخدام نظام التحصيل النقدي والتسويات وإدارة المحلات والطلبات بشكل مباشر ومبسط دون الاعتماد على قسم المحاسبة القديم.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className='flex flex-wrap items-center justify-center gap-3 pt-2'>
-            <Button asChild>
-              <Link to='/collections' search={{ tab: 'orders' }}>
-                <Wallet className='size-4' /> الطلبات والتحصيل النقدي
-              </Link>
-            </Button>
-            <Button asChild variant='outline'>
-              <Link to='/collections' search={{ tab: 'stores' }}>
-                <Store className='size-4' /> إدارة المحلات
-              </Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </Main>
-    </>
+  // Keep the active accounting section synchronized with sidebar links,
+  // browser history, and direct URLs.
+  useEffect(() => {
+    const queryIndex = locationHref.indexOf('?')
+    const search = queryIndex >= 0 ? locationHref.slice(queryIndex) : ''
+    const tab = new URLSearchParams(search).get('tab')
+    setActiveTab(isValidAccountingTab(tab) ? tab : 'dashboard')
+  }, [locationHref])
+
+  function handleTabChange(tab: AccountingTabId) {
+    setActiveTab(tab)
+    void navigate({
+      to: '/accounting',
+      search: tab === 'dashboard' ? {} : { tab },
+    })
+  }
+
+  function renderActiveView() {
+    switch (activeTab) {
+      case 'dashboard':
+        return <DashboardView onNavigate={handleTabChange} />
+      case 'accounts':
+        return <AccountsView />
+      case 'journal-entries':
+        return <JournalEntriesView />
+      case 'general-ledger':
+        return <GeneralLedgerView />
+      case 'trial-balance':
+        return <TrialBalanceView />
+      case 'sales':
+        return <SalesView />
+      case 'purchases':
+        return <PurchasesView />
+      case 'customers':
+        return <CustomersView />
+      case 'suppliers':
+        return <SuppliersView />
+      case 'cash':
+        return <CashView />
+      case 'banks':
+        return <BanksView />
+      case 'inventory':
+        return <InventoryView />
+      case 'expenses':
+        return <ExpensesView />
+      case 'reports':
+        return <ReportsView />
+      case 'settings':
+        return <SettingsView />
+      default:
+        return <DashboardView onNavigate={handleTabChange} />
+    }
+  }
+
+  return (
+    <AccountingLayout activeTab={activeTab} onTabChange={handleTabChange}>
+      {renderActiveView()}
+    </AccountingLayout>
   )
 }
 
+export { AccountingLayout } from './AccountingLayout'
+export { ACCOUNTING_NAV_TABS, type AccountingTabId } from './accounting-tabs'
+export { DashboardView } from './DashboardView'
+export { AccountsView } from './AccountsView'
+export { JournalEntriesView } from './JournalEntriesView'
+export { GeneralLedgerView } from './GeneralLedgerView'
+export { TrialBalanceView } from './TrialBalanceView'
+export { SalesView } from './SalesView'
+export { PurchasesView } from './PurchasesView'
+export { CustomersView } from './CustomersView'
+export { SuppliersView } from './SuppliersView'
+export { CashView } from './CashView'
+export { BanksView } from './BanksView'
+export { InventoryView } from './InventoryView'
+export { ExpensesView } from './ExpensesView'
+export { ReportsView } from './ReportsView'
+export { SettingsView } from './SettingsView'
+export { accountingQueryKeys } from './accounting-data'
 export default Accounting

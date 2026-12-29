@@ -539,7 +539,7 @@ export function SuppliersView() {
               </div>
 
               {/* جدول الحركات */}
-              <div className='border rounded-lg overflow-hidden'>
+              <div className='overflow-x-auto rounded-xl border'>
                 <table className='w-full text-sm text-right'>
                   <thead className='bg-muted/50 text-xs text-muted-foreground border-b'>
                     <tr>
@@ -639,7 +639,7 @@ export function SuppliersView() {
                 </div>
               </div>
 
-              <div className='border rounded-lg overflow-hidden'>
+              <div className='overflow-x-auto rounded-xl border'>
                 <table className='w-full text-sm text-right'>
                   <thead className='bg-muted/50 text-xs text-muted-foreground border-b'>
                     <tr>

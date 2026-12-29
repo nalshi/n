@@ -16,7 +16,7 @@ export function ThemeSwitch() {
   /* Update theme-color meta tag
    * when theme is updated */
   useEffect(() => {
-    const themeColor = theme === 'dark' ? '#020817' : '#fff'
+    const themeColor = theme === 'dark' ? '#070b18' : '#eef3fb'
     const metaThemeColor = document.querySelector("meta[name='theme-color']")
     if (metaThemeColor) metaThemeColor.setAttribute('content', themeColor)
   }, [theme])
@@ -27,7 +27,7 @@ export function ThemeSwitch() {
         <Button
           variant='ghost'
           size='icon'
-          className='size-10 rounded-lg'
+          className='size-9 shrink-0 rounded-xl sm:size-10'
           aria-label='تغيير مظهر الواجهة'
         >
           <Sun className='size-[1.2rem] scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90' />

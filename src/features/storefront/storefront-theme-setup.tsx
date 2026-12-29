@@ -136,9 +136,9 @@ export function StorefrontThemeSetup() {
         className='mx-auto w-full max-w-5xl space-y-6 font-[Cairo]'
         dir='rtl'
       >
-        <header className='flex flex-col gap-4 border-b border-border/70 pb-5 sm:flex-row sm:items-end sm:justify-between'>
+        <header className='flex flex-col gap-4 border-b border-[var(--glass-divider)] pb-5 sm:flex-row sm:items-end sm:justify-between'>
           <div className='max-w-2xl'>
-            <div className='mb-3 inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary'>
+            <div className='mb-3 inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary backdrop-blur-xs'>
               <Check className='size-3.5' aria-hidden='true' />
               اكتمل إنشاء الحساب
             </div>
@@ -149,7 +149,7 @@ export function StorefrontThemeSetup() {
               اختر المظهر الذي يناسب نشاطك، ثم اعتمده لفتح لوحة التحكم.
             </p>
           </div>
-          <div className='flex w-fit items-center gap-2 rounded-lg border bg-background px-3 py-2 text-xs font-medium text-foreground'>
+          <div className='glass-pill flex w-fit items-center gap-2 rounded-full px-3 py-2 text-xs font-medium text-foreground'>
             <span className='grid size-6 place-items-center rounded-full bg-primary text-primary-foreground'>
               <Check className='size-3.5' aria-hidden='true' />
             </span>
@@ -170,7 +170,7 @@ export function StorefrontThemeSetup() {
             <div
               role='group'
               aria-label='وضع المتجر'
-              className='inline-flex w-fit rounded-lg border bg-muted/40 p-1'
+              className='glass-pill inline-flex w-fit rounded-xl p-1'
             >
               {(['light', 'dark'] as const).map((themeMode) => (
                 <button
@@ -178,9 +178,9 @@ export function StorefrontThemeSetup() {
                   type='button'
                   aria-pressed={mode === themeMode}
                   onClick={() => setMode(themeMode)}
-                  className={`inline-flex min-h-10 items-center gap-2 rounded-md px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+                  className={`inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
                     mode === themeMode
-                      ? 'bg-background text-foreground shadow-sm'
+                      ? 'glass-btn-primary bg-primary text-primary-foreground'
                       : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >

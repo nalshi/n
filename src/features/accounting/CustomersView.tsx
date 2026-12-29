@@ -539,7 +539,7 @@ export function CustomersView() {
               </div>
 
               {/* جدول الحركات */}
-              <div className='border rounded-lg overflow-hidden'>
+              <div className='overflow-x-auto rounded-xl border'>
                 <table className='w-full text-sm text-right'>
                   <thead className='bg-muted/50 text-xs text-muted-foreground border-b'>
                     <tr>
@@ -641,7 +641,7 @@ export function CustomersView() {
               </div>
 
               {/* جدول تفاصيل العملاء */}
-              <div className='border rounded-lg overflow-hidden'>
+              <div className='overflow-x-auto rounded-xl border'>
                 <table className='w-full text-sm text-right'>
                   <thead className='bg-muted/50 text-xs text-muted-foreground border-b'>
                     <tr>

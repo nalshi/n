@@ -127,13 +127,13 @@ function StatCard({
       onClick={onClick}
       className='group min-w-0 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
     >
-      <Card className='h-full gap-0 py-0 transition-colors group-hover:bg-muted/40'>
+      <Card className='h-full gap-0 py-0 transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-[var(--glass-border-strong)] group-hover:bg-[var(--glass-bg-tile-hover)]'>
         <CardHeader className='flex flex-row items-center justify-between gap-3 px-4 pt-4 pb-2 sm:px-5 sm:pt-5'>
           <CardTitle className='text-sm font-medium text-muted-foreground'>
             {title}
           </CardTitle>
           <span
-            className={`grid size-9 shrink-0 place-items-center rounded-lg ${
+            className={`grid size-9 shrink-0 place-items-center rounded-xl backdrop-blur-xs ${
               iconClassName || 'bg-primary/10 text-primary'
             }`}
           >
@@ -294,8 +294,8 @@ export function Dashboard() {
         </div>
 
         {(data || phone || storeUrl) && (
-          <Card className='mb-6 overflow-hidden border-border/70'>
-            <CardContent className='grid gap-5 p-4 sm:p-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:p-6'>
+          <Card className='mb-6 overflow-hidden'>
+            <CardContent className='grid gap-5 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:p-6'>
               <div className='min-w-0'>
                 <p className='mb-1 text-sm font-medium text-muted-foreground'>
                   متجرك على نالش
@@ -307,11 +307,11 @@ export function Dashboard() {
                   بيانات المتجر وروابطه وأحدث نشاطاته في مكان واحد.
                 </p>
               </div>
-              <div className='grid min-w-0 gap-2 sm:grid-cols-2 md:min-w-[24rem]'>
+              <div className='grid min-w-0 gap-2.5 sm:grid-cols-2 lg:min-w-[24rem]'>
                 <a
                   href={phoneHref || undefined}
                   aria-disabled={!phoneHref}
-                  className='flex min-w-0 items-center gap-3 rounded-lg border bg-background p-3 transition-colors hover:bg-accent aria-disabled:pointer-events-none aria-disabled:opacity-60'
+                  className='glass-tile flex min-w-0 items-center gap-3 rounded-xl p-3 aria-disabled:pointer-events-none aria-disabled:opacity-60'
                 >
                   <Phone className='size-4 shrink-0 text-muted-foreground' />
                   <span className='grid min-w-0'>
@@ -328,7 +328,7 @@ export function Dashboard() {
                   target='_blank'
                   rel='noopener noreferrer'
                   aria-disabled={!storeUrl}
-                  className='flex min-w-0 items-center gap-3 rounded-lg border bg-background p-3 transition-colors hover:bg-accent aria-disabled:pointer-events-none aria-disabled:opacity-60'
+                  className='glass-tile flex min-w-0 items-center gap-3 rounded-xl p-3 aria-disabled:pointer-events-none aria-disabled:opacity-60'
                 >
                   <Store className='size-4 shrink-0 text-muted-foreground' />
                   <span className='grid min-w-0'>
@@ -382,10 +382,10 @@ export function Dashboard() {
           <div className='merchant-dashboard-enter space-y-6'>
             <section
               aria-labelledby='order-attention-title'
-              className={`flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 ${
+              className={`flex flex-col gap-4 rounded-2xl border p-4 shadow-[var(--glass-shadow-sm),var(--glass-highlight-soft)] backdrop-blur-md sm:flex-row sm:items-center sm:justify-between sm:p-5 ${
                 awaitingOrders
-                  ? 'border-amber-500/30 bg-amber-500/5'
-                  : 'border-emerald-500/25 bg-emerald-500/5'
+                  ? 'border-amber-500/35 bg-amber-500/10'
+                  : 'border-emerald-500/30 bg-emerald-500/10'
               }`}
             >
               <div className='flex min-w-0 items-center gap-3'>
@@ -506,8 +506,8 @@ export function Dashboard() {
 
             <div className='grid gap-4 lg:grid-cols-7'>
               <Card className='order-2 gap-0 py-0 lg:order-2 lg:col-span-3'>
-                <CardHeader className='flex flex-row items-center justify-between gap-3 px-5 pt-5 pb-4'>
-                  <div>
+                <CardHeader className='flex flex-row flex-wrap items-center justify-between gap-2 px-4 pt-4 pb-3 sm:px-5 sm:pt-5 sm:pb-4'>
+                  <div className='min-w-0'>
                     <CardTitle>أحدث المنتجات</CardTitle>
                     <CardDescription className='mt-1'>
                       آخر المنتجات المضافة إلى متجرك
@@ -516,29 +516,30 @@ export function Dashboard() {
                   <Button
                     variant='ghost'
                     size='sm'
+                    className='shrink-0'
                     onClick={() => void navigate({ to: '/products' })}
                   >
                     عرض الكل <ArrowLeft aria-hidden='true' />
                   </Button>
                 </CardHeader>
-                <CardContent className='grid gap-2 px-5 pb-5'>
+                <CardContent className='grid gap-2 px-4 pb-4 sm:px-5 sm:pb-5'>
                   {data.products.length ? (
                     data.products.slice(0, 4).map((product) => (
                       <button
                         key={product.id}
                         type='button'
                         onClick={() => void navigate({ to: '/products' })}
-                        className='flex min-w-0 items-center gap-3 rounded-lg border border-transparent bg-muted/40 p-2 text-start transition-colors hover:border-border hover:bg-muted/70 focus-visible:outline-2 focus-visible:outline-ring'
+                        className='glass-tile flex min-w-0 items-center gap-3 rounded-xl p-2.5 text-start focus-visible:outline-2 focus-visible:outline-ring'
                       >
                         {product.image ? (
                           <img
                             src={product.image}
                             alt=''
                             loading='lazy'
-                            className='size-11 shrink-0 rounded-md border object-cover'
+                            className='size-11 shrink-0 rounded-lg border object-cover'
                           />
                         ) : (
-                          <span className='grid size-11 shrink-0 place-items-center rounded-md border bg-background text-muted-foreground'>
+                          <span className='grid size-11 shrink-0 place-items-center rounded-lg border bg-muted/40 text-muted-foreground'>
                             <Package className='size-5' aria-hidden='true' />
                           </span>
                         )}
@@ -562,8 +563,8 @@ export function Dashboard() {
               </Card>
 
               <Card className='order-1 gap-0 py-0 lg:order-1 lg:col-span-4'>
-                <CardHeader className='flex flex-row items-center justify-between gap-3 px-5 pt-5 pb-4'>
-                  <div>
+                <CardHeader className='flex flex-row flex-wrap items-center justify-between gap-2 px-4 pt-4 pb-3 sm:px-5 sm:pt-5 sm:pb-4'>
+                  <div className='min-w-0'>
                     <CardTitle>آخر الطلبات</CardTitle>
                     <CardDescription className='mt-1'>
                       أحدث خمسة طلبات وصلتك
@@ -572,19 +573,20 @@ export function Dashboard() {
                   <Button
                     variant='ghost'
                     size='sm'
+                    className='shrink-0'
                     onClick={() => void navigate({ to: '/orders' })}
                   >
                     عرض الكل <ArrowLeft aria-hidden='true' />
                   </Button>
                 </CardHeader>
-                <CardContent className='grid gap-2 px-5 pb-5'>
+                <CardContent className='grid gap-2 px-4 pb-4 sm:px-5 sm:pb-5'>
                   {recentOrders.length ? (
                     recentOrders.map((order) => (
                       <button
                         key={order.id}
                         type='button'
                         onClick={() => setSelectedOrder(order)}
-                        className='flex min-w-0 items-center gap-2 rounded-lg border border-transparent bg-muted/40 p-3 text-start transition-colors hover:border-border hover:bg-muted/70 focus-visible:outline-2 focus-visible:outline-ring'
+                        className='glass-tile flex min-w-0 items-center gap-2 rounded-xl p-3 text-start focus-visible:outline-2 focus-visible:outline-ring'
                       >
                         <span className='grid min-w-0 flex-1'>
                           <bdi className='text-sm font-semibold'>

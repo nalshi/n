@@ -853,7 +853,7 @@ export function JournalEntriesView() {
               </div>
 
               {/* جدول السطور */}
-              <div className='overflow-hidden rounded-lg border'>
+              <div className='overflow-x-auto rounded-xl border'>
                 <table className='w-full text-right text-sm'>
                   <thead className='border-b bg-muted/50 text-xs text-muted-foreground'>
                     <tr>

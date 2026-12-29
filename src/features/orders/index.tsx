@@ -5,18 +5,15 @@ import {
   ArrowLeft,
   Check,
   Clock3,
-  Copy,
   ExternalLink,
   History,
   MapPin,
-  MessageSquare,
   Package,
   Phone,
   Search,
   ShoppingBag,
   Truck,
   UserRound,
-  Wallet,
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -166,7 +163,7 @@ function OrderCard({
     <button
       type='button'
       onClick={onOpen}
-      className='grid w-full gap-3 rounded-xl border bg-card p-4 text-start transition-colors hover:border-primary/40 hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-ring sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center'
+      className='glass-tile grid w-full gap-3 rounded-2xl p-4 text-start focus-visible:outline-2 focus-visible:outline-ring sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center'
       aria-label={`تفاصيل الطلب ${order.id} للعميل ${order.customerName}`}
     >
       <span className='flex min-w-0 items-start gap-3'>
@@ -363,59 +360,9 @@ function OrderDetails({
           </div>
           {profit > 0 && order.status !== 'cancelled' && (
             <p className='text-end text-xs font-medium text-emerald-700 dark:text-emerald-300'>
-              الفرق المتوقع لنالش (غير محقق قبل تأكيد التحصيل): {formatAmount(profit, order.currency)}
+              الربح الصافي التقديري: {formatAmount(profit, order.currency)}
             </p>
           )}
-        </section>
-
-        <section className='flex flex-wrap gap-2 rounded-xl border bg-muted/20 p-3'>
-          <Button
-            type='button'
-            size='sm'
-            variant='outline'
-            onClick={() => {
-              const itemsText = order.items
-                .map((it) => `- ${it.name} | الكمية: ${it.quantity} | المتفق عليه: ${it.costPrice} ${order.currency}`)
-                .join('\n')
-              const msg = [
-                `طلب جديد من منصة نالش (NALSH)`,
-                `رقم الطلب: ${order.id}`,
-                `اسم العميل: ${order.customerName}`,
-                `رقم الهاتف: ${order.customerPhone || 'غير متوفر'}`,
-                `المنتجات:`,
-                itemsText || '- غير محددة',
-                `عنوان التوصيل: ${order.deliveryAddress || 'غير محدد'}`,
-              ].join('\n')
-              void navigator.clipboard.writeText(msg).then(
-                () => toast.success('تم نسخ تفاصيل الطلب.'),
-                () => toast.error('تعذر النسخ التلقائي.')
-              )
-            }}
-          >
-            <Copy className='size-4' /> نسخ تفاصيل الطلب
-          </Button>
-          {phoneHref && (
-            <>
-              <a
-                href={`sms:${phoneHref}?body=${encodeURIComponent(`طلب رقم ${order.id} - العميل: ${order.customerName} - العنوان: ${order.deliveryAddress || ''}`)}`}
-                className='inline-flex h-8 items-center gap-1.5 rounded-md border bg-background px-3 text-xs font-medium hover:bg-accent'
-              >
-                <MessageSquare className='size-4' /> رسالة نصية
-              </a>
-              <a
-                href={`tel:${phoneHref}`}
-                className='inline-flex h-8 items-center gap-1.5 rounded-md border bg-background px-3 text-xs font-medium hover:bg-accent'
-              >
-                <Phone className='size-4' /> اتصال
-              </a>
-            </>
-          )}
-          <a
-            href={`/collections?tab=orders&orderId=${encodeURIComponent(order.id)}`}
-            className='inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90'
-          >
-            <Wallet className='size-4' /> التحصيل والتسوية المالية
-          </a>
         </section>
 
         <DialogFooter className='w-full sm:w-auto'>

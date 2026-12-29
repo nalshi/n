@@ -6,10 +6,10 @@ import { Header } from './header'
 
 export function MerchantWorkspaceHeader() {
   return (
-    <Header fixed className='border-b bg-background'>
+    <Header fixed className='glass-header border-b'>
       <Search
         placeholder='ابحث في لوحة التاجر'
-        className='h-9 min-w-0 rounded-lg border-transparent bg-muted/50 sm:h-10 md:w-auto md:flex-1 lg:w-auto xl:w-auto'
+        className='h-9 min-w-0 rounded-xl sm:h-10 md:w-auto md:flex-1 lg:w-auto xl:w-auto'
       />
       <ThemeSwitch />
       <ProfileDropdown />
@@ -29,7 +29,7 @@ export function MerchantPageHeading({
   actions?: React.ReactNode
 }) {
   return (
-    <div className='flex flex-col gap-4 border-b border-border/70 pb-5 sm:flex-row sm:items-end sm:justify-between sm:gap-6'>
+    <div className='flex flex-col gap-4 border-b border-[var(--glass-divider)] pb-5 sm:flex-row sm:items-end sm:justify-between sm:gap-6'>
       <div className='min-w-0'>
         <nav
           aria-label='مسار التنقل'

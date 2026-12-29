@@ -534,7 +534,7 @@ export function ReportsView() {
                   </Button>
                 </CardHeader>
                 <CardContent className='space-y-4'>
-                  <div className='overflow-hidden rounded-lg border'>
+                  <div className='overflow-x-auto rounded-xl border'>
                     <table className='w-full text-right text-sm'>
                       <tbody>
                         <tr className='bg-muted/70 font-bold'>
@@ -762,7 +762,7 @@ export function ReportsView() {
                       </Badge>
                     </div>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className='overflow-x-auto'>
                     <table className='w-full text-right text-xs'>
                       <tbody className='divide-y'>
                         {bsQuery.data.assets.map((a) => (
@@ -797,7 +797,7 @@ export function ReportsView() {
                         </Badge>
                       </div>
                     </CardHeader>
-                    <CardContent>
+                    <CardContent className='overflow-x-auto'>
                       <table className='w-full text-right text-xs'>
                         <tbody className='divide-y'>
                           {bsQuery.data.liabilities.map((l) => (
@@ -830,7 +830,7 @@ export function ReportsView() {
                         </Badge>
                       </div>
                     </CardHeader>
-                    <CardContent className='space-y-3'>
+                    <CardContent className='space-y-3 overflow-x-auto'>
                       <table className='w-full text-right text-xs'>
                         <tbody className='divide-y'>
                           {bsQuery.data.equity.map((eq) => (

@@ -87,7 +87,7 @@ export function SignIn() {
 
   return (
     <AuthLayout>
-      <Card className='mx-auto w-full max-w-xl gap-0 overflow-hidden rounded-2xl border-border/70 bg-card py-0 font-[Cairo] shadow-sm'>
+      <Card className='mx-auto w-full max-w-xl gap-0 overflow-hidden rounded-2xl py-0 font-[Cairo]'>
         <CardHeader className='gap-2 px-5 pt-6 pb-4 sm:px-7 sm:pt-8 sm:pb-5'>
           <CardTitle className='text-2xl tracking-tight sm:text-3xl'>
             مرحبًا بعودتك
@@ -116,7 +116,7 @@ export function SignIn() {
                     اختر المتجر الذي تريد إدارته
                   </p>
                 </div>
-                <span className='shrink-0 rounded-full bg-muted px-3 py-1 text-xs font-semibold text-muted-foreground tabular-nums'>
+                <span className='glass-pill shrink-0 rounded-full px-3 py-1 text-xs font-semibold text-muted-foreground tabular-nums'>
                   {savedAccounts.length} من {MAX_SAVED_MERCHANT_ACCOUNTS}
                 </span>
               </div>
@@ -132,7 +132,7 @@ export function SignIn() {
                 return (
                   <article
                     key={account.id}
-                    className='group flex flex-col gap-4 rounded-xl border border-border/80 bg-background p-4 transition-colors hover:border-primary/35 hover:bg-muted/20 md:flex-row md:items-center md:justify-between'
+                    className='glass-tile group flex flex-col gap-4 rounded-xl p-4 md:flex-row md:items-center md:justify-between'
                   >
                     <div className='flex min-w-0 items-start gap-3'>
                       <MerchantAvatar
@@ -251,7 +251,7 @@ export function SignIn() {
             </div>
           )}
         </CardContent>
-        <CardFooter className='border-t bg-muted/20 px-5 py-4 sm:px-7 sm:py-5'>
+        <CardFooter className='border-t border-[var(--glass-divider)] bg-[var(--glass-bg-tile)] px-5 py-4 sm:px-7 sm:py-5'>
           <p className='w-full text-center text-xs leading-6 text-muted-foreground'>
             باستخدامك المنصة فإنك توافق على <TermsDialog />.
           </p>
