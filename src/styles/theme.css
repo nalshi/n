@@ -74,13 +74,13 @@
   --glass-bg-header: rgba(255, 255, 255, 0.84);
   --glass-bg-popover: linear-gradient(
     165deg,
-    rgba(255, 255, 255, 0.985) 0%,
-    rgba(246, 249, 255, 0.97) 100%
+    #ffffff 0%,
+    #f5f8fe 100%
   );
   --glass-bg-drawer: linear-gradient(
     165deg,
-    rgba(252, 253, 255, 0.99) 0%,
-    rgba(245, 249, 255, 0.975) 100%
+    #fcfdff 0%,
+    #f3f7fd 100%
   );
   --glass-bg-tile: rgba(255, 255, 255, 0.68);
   --glass-bg-tile-hover: rgba(255, 255, 255, 0.94);
@@ -195,13 +195,13 @@
   --glass-bg-header: rgba(13, 19, 34, 0.86);
   --glass-bg-popover: linear-gradient(
     165deg,
-    rgba(20, 29, 50, 0.98) 0%,
-    rgba(13, 20, 36, 0.97) 100%
+    #162038 0%,
+    #0e1526 100%
   );
   --glass-bg-drawer: linear-gradient(
     165deg,
-    rgba(17, 25, 44, 0.985) 0%,
-    rgba(11, 17, 32, 0.975) 100%
+    #131c31 0%,
+    #0c1222 100%
   );
   --glass-bg-tile: rgba(255, 255, 255, 0.055);
   --glass-bg-tile-hover: rgba(255, 255, 255, 0.11);
