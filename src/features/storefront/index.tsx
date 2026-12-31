@@ -47,6 +47,12 @@ import {
   type StorefrontMerchantSettings,
   type StorefrontTheme,
 } from './storefront-data'
+import {
+  getAnnouncementBarSettings,
+  withAnnouncementBarSettings,
+  type AnnouncementBarSettings,
+} from './top-bar-config'
+import { TopBarStudio } from './top-bar-studio'
 
 function ColorSwatches({
   theme,
@@ -263,6 +269,8 @@ export function Storefront() {
   const [selectedThemeId, setSelectedThemeId] = useState('')
   const [selectedMode, setSelectedMode] = useState<ThemeMode | ''>('')
   const [previewing, setPreviewing] = useState(false)
+  const [announcementDraft, setAnnouncementDraft] =
+    useState<AnnouncementBarSettings | null>(null)
   const libraryQuery = useQuery({
     queryKey: storefrontLibraryQueryKey(merchantId),
     queryFn: fetchStorefrontLibrary,
@@ -318,12 +326,16 @@ export function Storefront() {
         loadBaseStorefrontConfig(merchantSettings.config),
         loadStorefrontThemeConfig(selectedTheme),
       ])
-      const config = buildSelectedConfig(
+      const selectedConfig = buildSelectedConfig(
         baseConfig,
         themeConfig,
         selectedTheme,
         activeMode,
         merchantSettings
+      )
+      const config = withAnnouncementBarSettings(
+        selectedConfig,
+        announcementDraft ?? getAnnouncementBarSettings(merchantSettings.config)
       )
       const message = await saveStorefrontConfig(
         merchantSettings.username,
@@ -388,12 +400,16 @@ export function Storefront() {
         loadBaseStorefrontConfig(merchantSettings.config),
         loadStorefrontThemeConfig(selectedTheme),
       ])
-      const config = buildSelectedConfig(
+      const selectedConfig = buildSelectedConfig(
         baseConfig,
         themeConfig,
         selectedTheme,
         activeMode,
         merchantSettings
+      )
+      const config = withAnnouncementBarSettings(
+        selectedConfig,
+        announcementDraft ?? getAnnouncementBarSettings(merchantSettings.config)
       )
 
       const storeBaseUrl = new URL(STOREFRONT_PUBLIC_BASE).origin
@@ -551,6 +567,15 @@ export function Storefront() {
                   </Button>
                 </CardContent>
               </Card>
+            )}
+            {merchantSettings?.username && (
+              <TopBarStudio
+                value={
+                  announcementDraft ??
+                  getAnnouncementBarSettings(merchantSettings.config)
+                }
+                onChange={setAnnouncementDraft}
+              />
             )}
             <Card className='gap-0 py-0'>
               <CardContent className='grid gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:p-5'>

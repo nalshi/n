@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "updated_at": "2026-10-12T17:44:18.952Z",
+  "updated_at": "2026-12-31T22:00:36.764Z",
   "count": 8,
   "items": [
     {
@@ -12,11 +12,29 @@
         "primary": "#A16207",
         "accent": "#0F766E",
         "background": "#FFFCF2",
+        "card": "#FFFFFF",
+        "surface": "#FBF0C9",
+        "text": "#332009",
+        "navbar_bg": "#FFFFFF",
+        "navbar_text": "#332009",
         "dark": {
-          "primary": "#FCD34D",
+          "primary": "#FBBF24",
           "accent": "#5EEAD4",
-          "background": "#1B1407"
+          "background": "#140F06",
+          "card": "#1F180B",
+          "surface": "#2F2411",
+          "text": "#FFFBEB",
+          "navbar_bg": "#1F180B",
+          "navbar_text": "#FFFBEB"
         }
+      },
+      "shapes": {
+        "button_style": "rounded",
+        "card_style": "magazine",
+        "navbar_style": "floating"
+      },
+      "typography": {
+        "font_family": "Cairo"
       },
       "sourceFile": "/templates/themes/celestial_saffron.json"
     },
@@ -27,13 +45,31 @@
       "category": "نار وجرأة",
       "preview": {
         "primary": "#BE123C",
-        "accent": "#EA580C",
-        "background": "#FFF7F5",
+        "accent": "#C2410C",
+        "background": "#FFF6F5",
+        "card": "#FFFFFF",
+        "surface": "#FDE4E6",
+        "text": "#380E1C",
+        "navbar_bg": "#FFFFFF",
+        "navbar_text": "#380E1C",
         "dark": {
-          "primary": "#FDA4AF",
+          "primary": "#FB7185",
           "accent": "#FDBA74",
-          "background": "#1D0A10"
+          "background": "#16090D",
+          "card": "#221016",
+          "surface": "#321821",
+          "text": "#FFF1F2",
+          "navbar_bg": "#221016",
+          "navbar_text": "#FFF1F2"
         }
+      },
+      "shapes": {
+        "button_style": "rounded",
+        "card_style": "magazine",
+        "navbar_style": "floating"
+      },
+      "typography": {
+        "font_family": "Cairo"
       },
       "sourceFile": "/templates/themes/dragonfire_ruby.json"
     },
@@ -44,13 +80,31 @@
       "category": "غابات وأحجار كريمة",
       "preview": {
         "primary": "#047857",
-        "accent": "#B7791F",
-        "background": "#F2FBF5",
+        "accent": "#9A6700",
+        "background": "#F3FBF7",
+        "card": "#FFFFFF",
+        "surface": "#E0F5EA",
+        "text": "#0D2B1F",
+        "navbar_bg": "#FFFFFF",
+        "navbar_text": "#0D2B1F",
         "dark": {
-          "primary": "#6EE7B7",
-          "accent": "#FCD34D",
-          "background": "#071A13"
+          "primary": "#34D399",
+          "accent": "#FBBF24",
+          "background": "#071510",
+          "card": "#0E221A",
+          "surface": "#163327",
+          "text": "#ECFDF5",
+          "navbar_bg": "#0E221A",
+          "navbar_text": "#ECFDF5"
         }
+      },
+      "shapes": {
+        "button_style": "rounded",
+        "card_style": "magazine",
+        "navbar_style": "floating"
+      },
+      "typography": {
+        "font_family": "Cairo"
       },
       "sourceFile": "/templates/themes/enchanted_emerald.json"
     },
@@ -62,12 +116,30 @@
       "preview": {
         "primary": "#BE185D",
         "accent": "#7C3AED",
-        "background": "#FFF7FB",
+        "background": "#FFF5FA",
+        "card": "#FFFFFF",
+        "surface": "#FCE3F0",
+        "text": "#3D1027",
+        "navbar_bg": "#FFFFFF",
+        "navbar_text": "#3D1027",
         "dark": {
-          "primary": "#F9A8D4",
+          "primary": "#F472B6",
           "accent": "#C4B5FD",
-          "background": "#1E0B17"
+          "background": "#160912",
+          "card": "#23101D",
+          "surface": "#33182B",
+          "text": "#FFF0F7",
+          "navbar_bg": "#23101D",
+          "navbar_text": "#FFF0F7"
         }
+      },
+      "shapes": {
+        "button_style": "rounded",
+        "card_style": "magazine",
+        "navbar_style": "floating"
+      },
+      "typography": {
+        "font_family": "Cairo"
       },
       "sourceFile": "/templates/themes/faerie_rose.json"
     },
@@ -78,13 +150,31 @@
       "category": "سحر وأحجار كريمة",
       "preview": {
         "primary": "#7E22CE",
-        "accent": "#C026D3",
-        "background": "#FCF7FF",
+        "accent": "#A21CAF",
+        "background": "#FAF5FF",
+        "card": "#FFFFFF",
+        "surface": "#F1E5FC",
+        "text": "#2E0A4F",
+        "navbar_bg": "#FFFFFF",
+        "navbar_text": "#2E0A4F",
         "dark": {
-          "primary": "#D8B4FE",
-          "accent": "#F0ABFC",
-          "background": "#170B20"
+          "primary": "#C084FC",
+          "accent": "#E879F9",
+          "background": "#120A19",
+          "card": "#1C1126",
+          "surface": "#2A1A38",
+          "text": "#FAF2FF",
+          "navbar_bg": "#1C1126",
+          "navbar_text": "#FAF2FF"
         }
+      },
+      "shapes": {
+        "button_style": "rounded",
+        "card_style": "magazine",
+        "navbar_style": "floating"
+      },
+      "typography": {
+        "font_family": "Cairo"
       },
       "sourceFile": "/templates/themes/moonlit_amethyst.json"
     },
@@ -95,13 +185,31 @@
       "category": "فضاء وتقنية",
       "preview": {
         "primary": "#1D4ED8",
-        "accent": "#7C3AED",
-        "background": "#F2F7FF",
+        "accent": "#6D28D9",
+        "background": "#F3F7FF",
+        "card": "#FFFFFF",
+        "surface": "#E1ECFE",
+        "text": "#0F2142",
+        "navbar_bg": "#FFFFFF",
+        "navbar_text": "#0F2142",
         "dark": {
-          "primary": "#93C5FD",
-          "accent": "#C4B5FD",
-          "background": "#081326"
+          "primary": "#60A5FA",
+          "accent": "#A78BFA",
+          "background": "#071020",
+          "card": "#0E1B33",
+          "surface": "#162849",
+          "text": "#EFF6FF",
+          "navbar_bg": "#0E1B33",
+          "navbar_text": "#EFF6FF"
         }
+      },
+      "shapes": {
+        "button_style": "rounded",
+        "card_style": "magazine",
+        "navbar_style": "floating"
+      },
+      "typography": {
+        "font_family": "Cairo"
       },
       "sourceFile": "/templates/themes/nebula_sapphire.json"
     },
@@ -112,13 +220,31 @@
       "category": "محيط ونسيم",
       "preview": {
         "primary": "#0F766E",
-        "accent": "#2563EB",
-        "background": "#F0FDFA",
+        "accent": "#1D4ED8",
+        "background": "#F1FCFA",
+        "card": "#FFFFFF",
+        "surface": "#D6F5EE",
+        "text": "#0E3331",
+        "navbar_bg": "#FFFFFF",
+        "navbar_text": "#0E3331",
         "dark": {
-          "primary": "#5EEAD4",
-          "accent": "#93C5FD",
-          "background": "#061816"
+          "primary": "#2DD4BF",
+          "accent": "#7DD3FC",
+          "background": "#061312",
+          "card": "#0C201E",
+          "surface": "#13312E",
+          "text": "#ECFDFB",
+          "navbar_bg": "#0C201E",
+          "navbar_text": "#ECFDFB"
         }
+      },
+      "shapes": {
+        "button_style": "rounded",
+        "card_style": "magazine",
+        "navbar_style": "floating"
+      },
+      "typography": {
+        "font_family": "Cairo"
       },
       "sourceFile": "/templates/themes/oceanic_mirage.json"
     },
@@ -129,13 +255,31 @@
       "category": "خيال ونجوم",
       "preview": {
         "primary": "#6D28D9",
-        "accent": "#0891B2",
-        "background": "#F7F4FF",
+        "accent": "#0E7490",
+        "background": "#F6F4FF",
+        "card": "#FFFFFF",
+        "surface": "#ECE7FE",
+        "text": "#1E1140",
+        "navbar_bg": "#FFFFFF",
+        "navbar_text": "#1E1140",
         "dark": {
-          "primary": "#C4B5FD",
-          "accent": "#67E8F9",
-          "background": "#10091F"
+          "primary": "#A78BFA",
+          "accent": "#38BDF8",
+          "background": "#0D0A1A",
+          "card": "#161129",
+          "surface": "#221B3D",
+          "text": "#F3F0FF",
+          "navbar_bg": "#161129",
+          "navbar_text": "#F3F0FF"
         }
+      },
+      "shapes": {
+        "button_style": "rounded",
+        "card_style": "magazine",
+        "navbar_style": "floating"
+      },
+      "typography": {
+        "font_family": "Cairo"
       },
       "sourceFile": "/templates/themes/starlit_aurora.json"
     }
